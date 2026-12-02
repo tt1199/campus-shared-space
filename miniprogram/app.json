@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/booking/booking",
+    "pages/mybooking/mybooking",
+    "pages/checkin/checkin",
+    "pages/appeal/appeal",
+    "pages/credit/credit"
+  ],
+  "window": {
+    "navigationBarTitleText": "智约",
+    "navigationBarBackgroundColor": "#f5f7fa",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7fa"
+  },
+  "style": "v2"
+}

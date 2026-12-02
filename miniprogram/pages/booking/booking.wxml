@@ -1,0 +1,108 @@
+<view class="page">
+
+<view class="header">
+  <view class="title">预约下单</view>
+  <view class="subtitle">填写预约信息，提交申请</view>
+</view>
+
+<view class="form-card">
+
+  <view class="section-title">场地信息</view>
+
+  <view class="info-row">
+    <text class="label">预约场地</text>
+    <text class="value">{{venueName}}</text>
+  </view>
+
+  <view class="info-row">
+    <text class="label">场地位置</text>
+    <text class="value">{{location}}</text>
+  </view>
+
+  <view class="info-row">
+    <text class="label">最大容量</text>
+    <text class="value">{{capacity}}人</text>
+  </view>
+
+  <view class="divider"></view>
+
+  <view class="section-title">预约时间</view>
+
+  <view class="form-item">
+    <text class="label">预约日期</text>
+    <picker
+      mode="date"
+      value="{{date}}"
+      start="{{today}}"
+      end="{{maxDate}}"
+      bindchange="onDateChange"
+    >
+      <view class="picker-value">{{date}}　›</view>
+    </picker>
+  </view>
+
+  <view class="form-item">
+    <text class="label">开始时间</text>
+    <picker
+      mode="time"
+      value="{{startTime}}"
+      bindchange="onStartChange"
+    >
+      <view class="picker-value">{{startTime}}　›</view>
+    </picker>
+  </view>
+
+  <view class="form-item">
+    <text class="label">结束时间</text>
+    <picker
+      mode="time"
+      value="{{endTime}}"
+      bindchange="onEndChange"
+    >
+      <view class="picker-value">{{endTime}}　›</view>
+    </picker>
+  </view>
+
+  <view class="divider"></view>
+
+  <view class="section-title">使用信息</view>
+
+  <view class="form-item">
+    <text class="label">使用人数</text>
+    <input
+      class="number-input"
+      type="number"
+      value="{{people}}"
+      bindinput="onPeopleChange"
+      placeholder="请输入人数"
+    />
+  </view>
+
+  <view class="form-item">
+    <text class="label">用途说明</text>
+    <textarea
+      class="reason-input"
+      value="{{reason}}"
+      bindinput="onReasonChange"
+      placeholder="例如：小组讨论、课程学习等"
+    />
+  </view>
+
+</view>
+
+<view class="rule-card">
+  <view class="section-title">预约规则提醒</view>
+  <view>1. 最小预约时间为20分钟。</view>
+  <view>2. 单次预约最长3小时。</view>
+  <view>3. 相邻预约必须间隔15分钟。</view>
+  <view>4. 仅允许提前3天预约。</view>
+</view>
+
+<button
+  class="submit-button"
+  bindtap="submitBooking"
+>
+  提交预约
+</button>
+
+</view>

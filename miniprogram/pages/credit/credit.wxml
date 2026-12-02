@@ -1,0 +1,63 @@
+
+<view class="page">
+  <view class="header">
+    <view class="title">我的信用</view>
+    <view class="subtitle">良好的信用记录，让预约更加顺畅</view>
+  </view>
+
+  <view class="score-card">
+    <view class="score-label">当前信用分</view>
+    <view class="score">{{score}}</view>
+    <view class="level">{{level}}</view>
+    <view class="score-tip">信用分满分为100分</view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">信用规则</view>
+
+    <view class="rule">
+      <text class="dot"></text>
+      <text>按时签到，保持良好信用记录</text>
+    </view>
+
+    <view class="rule">
+      <text class="dot"></text>
+      <text>预约后未签到，系统将记录爽约行为</text>
+    </view>
+
+    <view class="rule">
+      <text class="dot"></text>
+      <text>未签到预约在规定时间后自动释放</text>
+    </view>
+
+    <view class="rule">
+      <text class="dot"></text>
+      <text>7天内累计爽约2次，将停权7天</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">信用记录</view>
+
+    <view wx:if="{{records.length > 0}}">
+      <view class="record" wx:for="{{records}}" wx:key="id">
+        <view>
+          <view class="record-title">{{item.title}}</view>
+          <view class="record-time">{{item.time}}</view>
+        </view>
+        <text class="record-value">{{item.value}}</text>
+      </view>
+    </view>
+
+    <view wx:else class="empty">
+      暂无信用记录
+    </view>
+  </view>
+
+  <view class="bottom-nav">
+    <view bindtap="goHome">首页</view>
+    <view bindtap="goMyBooking">我的预约</view>
+    <view bindtap="goAppeal">取消与申诉</view>
+    <view class="active">信用分</view>
+  </view>
+</view>

@@ -1,0 +1,62 @@
+
+<view class="page">
+  <view class="header">
+    <view class="title">取消与申诉</view>
+    <view class="subtitle">管理预约取消，维护个人预约权益</view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">我的待处理预约</view>
+
+    <block wx:if="{{pendingBookings.length > 0}}">
+      <view class="booking-card" wx:for="{{pendingBookings}}" wx:key="id">
+        <view class="card-top">
+          <text class="venue">{{item.venueName}}</text>
+          <text class="status">{{item.status}}</text>
+        </view>
+        <view class="info">{{item.date}}　{{item.startTime}} - {{item.endTime}}</view>
+        <view class="info">{{item.location}}</view>
+        <button class="cancel-btn" size="mini"
+          data-id="{{item.id}}" bindtap="cancelBooking">取消预约</button>
+      </view>
+    </block>
+
+    <view wx:else class="empty">暂无待处理预约</view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">提交申诉</view>
+
+    <view class="form-item">
+      <view class="form-label">申诉类型</view>
+      <picker mode="selector" range="{{appealTypes}}" value="{{typeIndex}}" bindchange="chooseType">
+        <view class="picker">{{appealTypes[typeIndex]}}　›</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">申诉说明</view>
+      <textarea
+        class="reason"
+        placeholder="请详细描述申诉原因，例如设备故障、特殊情况等"
+        maxlength="300"
+        value="{{appealReason}}"
+        bindinput="inputReason"
+      />
+      <view class="count">{{appealReason.length}}/300</view>
+    </view>
+
+    <button class="submit-btn" bindtap="submitAppeal">提交申诉</button>
+  </view>
+
+  <view class="tip">
+    提示：提交申诉后，系统将记录申诉内容。本原型采用本地模拟数据，不代表真实审核结果。
+  </view>
+
+  <view class="bottom-nav">
+    <view bindtap="goHome">首页</view>
+    <view bindtap="goMyBooking">我的预约</view>
+    <view class="active">取消与申诉</view>
+    <view bindtap="goCredit">信用分</view>
+  </view>
+</view>

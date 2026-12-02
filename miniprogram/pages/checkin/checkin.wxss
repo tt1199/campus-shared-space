@@ -1,0 +1,124 @@
+page {
+  background: #f5f7fa;
+  color: #263445;
+  font-size: 28rpx;
+}
+
+.page {
+  padding: 30rpx;
+}
+
+.header {
+  padding: 20rpx 5rpx 35rpx;
+}
+
+.title {
+  font-size: 44rpx;
+  font-weight: bold;
+  color: #294766;
+}
+
+.subtitle {
+  color: #8994a1;
+  font-size: 25rpx;
+  margin-top: 10rpx;
+}
+
+.booking-card,
+.scan-card,
+.tip-card {
+  background: #ffffff;
+  border-radius: 18rpx;
+  padding: 30rpx;
+  margin-bottom: 25rpx;
+}
+
+.card-title,
+.scan-title,
+.tip-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-bottom: 22rpx;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #edf0f4;
+}
+
+.label {
+  color: #8994a1;
+  font-size: 25rpx;
+}
+
+.value {
+  color: #344b63;
+  font-size: 25rpx;
+}
+
+.scan-card {
+  text-align: center;
+}
+
+.qr-box {
+  width: 400rpx;
+  height: 400rpx;
+  margin: 30rpx auto;
+  border: 2rpx dashed #aab8c7;
+  border-radius: 15rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+}
+
+.qr-icon {
+  font-size: 120rpx;
+  color: #456b91;
+}
+
+.qr-text {
+  font-size: 27rpx;
+  font-weight: bold;
+  margin-top: 15rpx;
+}
+
+.qr-tip {
+  font-size: 21rpx;
+  color: #8994a1;
+  margin-top: 12rpx;
+}
+
+.scan-status {
+  color: #456b91;
+  font-size: 26rpx;
+  margin: 20rpx 0;
+}
+
+.scan-button {
+  background: #456b91;
+  color: #ffffff;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}
+
+.scan-button.completed {
+  background: #7a9b88;
+}
+
+.scan-button::after {
+  border: none;
+}
+
+.tip-card {
+  color: #758291;
+  font-size: 24rpx;
+  line-height: 2;
+}
+
+.tip-title {
+  color: #263445;
+}

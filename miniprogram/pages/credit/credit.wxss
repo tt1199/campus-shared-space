@@ -1,0 +1,143 @@
+
+page {
+  background: #f5f7fb;
+  min-height: 100%;
+  color: #263248;
+}
+
+.page {
+  padding: 30rpx;
+  padding-bottom: 150rpx;
+}
+
+.header {
+  padding: 35rpx 10rpx;
+}
+
+.title {
+  font-size: 42rpx;
+  font-weight: bold;
+}
+
+.subtitle {
+  font-size: 25rpx;
+  color: #8a94a6;
+  margin-top: 12rpx;
+}
+
+.score-card {
+  background: linear-gradient(135deg, #3979df, #69a1f0);
+  color: white;
+  border-radius: 25rpx;
+  padding: 40rpx;
+  text-align: center;
+  margin-bottom: 28rpx;
+}
+
+.score-label {
+  font-size: 27rpx;
+  opacity: 0.9;
+}
+
+.score {
+  font-size: 100rpx;
+  font-weight: bold;
+  margin: 15rpx 0;
+}
+
+.level {
+  display: inline-block;
+  background: rgba(255,255,255,0.2);
+  border-radius: 30rpx;
+  padding: 8rpx 28rpx;
+  font-size: 25rpx;
+}
+
+.score-tip {
+  font-size: 22rpx;
+  opacity: 0.8;
+  margin-top: 20rpx;
+}
+
+.section {
+  background: white;
+  border-radius: 22rpx;
+  padding: 28rpx;
+  margin-bottom: 25rpx;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-bottom: 25rpx;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  font-size: 25rpx;
+  color: #657186;
+  margin: 22rpx 0;
+}
+
+.dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #3979df;
+  margin-right: 18rpx;
+  flex-shrink: 0;
+}
+
+.record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #edf0f5;
+}
+
+.record-title {
+  font-size: 27rpx;
+}
+
+.record-time {
+  font-size: 22rpx;
+  color: #9aa3b1;
+  margin-top: 10rpx;
+}
+
+.record-value {
+  color: #3979df;
+  font-size: 26rpx;
+}
+
+.empty {
+  text-align: center;
+  color: #999;
+  padding: 30rpx 0;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 105rpx;
+  background: white;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -4rpx 15rpx rgba(0,0,0,0.04);
+  font-size: 23rpx;
+  z-index: 10;
+}
+
+.bottom-nav view {
+  color: #8993a4;
+}
+
+.bottom-nav .active {
+  color: #3979df;
+  font-weight: bold;
+}

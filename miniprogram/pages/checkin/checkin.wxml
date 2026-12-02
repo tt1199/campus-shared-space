@@ -1,0 +1,70 @@
+<view class="page">
+
+<view class="header">
+  <view class="title">扫码签到</view>
+  <view class="subtitle">到达预约场地后完成签到</view>
+</view>
+
+<view class="booking-card">
+  <view class="card-title">当前预约信息</view>
+
+  <view class="info-row">
+    <text class="label">预约编号</text>
+    <text class="value">{{booking.id}}</text>
+  </view>
+
+  <view class="info-row">
+    <text class="label">预约场地</text>
+    <text class="value">{{booking.venueName}}</text>
+  </view>
+
+  <view class="info-row">
+    <text class="label">预约日期</text>
+    <text class="value">{{booking.date}}</text>
+  </view>
+
+  <view class="info-row">
+    <text class="label">预约时间</text>
+    <text class="value">{{booking.startTime}}—{{booking.endTime}}</text>
+  </view>
+</view>
+
+<view class="scan-card">
+  <view class="scan-title">场地二维码签到</view>
+
+  <view class="qr-box">
+    <view class="qr-icon">▦</view>
+    <view class="qr-text">二维码扫描区域</view>
+    <view class="qr-tip">请扫描场地内的预约签到二维码</view>
+  </view>
+
+  <view class="scan-status">
+    {{checkedIn ? '签到已完成' : '等待签到'}}
+  </view>
+
+  <button
+    wx:if="{{!checkedIn}}"
+    class="scan-button"
+    bindtap="scanCheckin"
+  >
+    模拟扫码签到
+  </button>
+
+  <button
+    wx:else
+    class="scan-button completed"
+    disabled
+  >
+    已完成签到
+  </button>
+
+</view>
+
+<view class="tip-card">
+  <view class="tip-title">签到须知</view>
+  <view>1. 请在预约开始后及时签到。</view>
+  <view>2. 开始后15分钟仍未签到，系统将自动释放场地。</view>
+  <view>3. 签到成功后，预约状态将更新为已完成。</view>
+</view>
+
+</view>

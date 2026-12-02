@@ -1,0 +1,136 @@
+page {
+  background: #f5f7fa;
+  color: #263445;
+  font-size: 28rpx;
+}
+
+.page {
+  padding: 30rpx;
+  padding-bottom: 50rpx;
+}
+
+.header {
+  padding: 20rpx 5rpx 35rpx;
+}
+
+.title {
+  font-size: 44rpx;
+  font-weight: bold;
+  color: #294766;
+}
+
+.subtitle {
+  color: #8994a1;
+  font-size: 25rpx;
+  margin-top: 10rpx;
+}
+
+.tabs {
+  display: flex;
+  background: #ffffff;
+  border-radius: 12rpx;
+  padding: 8rpx;
+  margin-bottom: 25rpx;
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 18rpx 0;
+  color: #8994a1;
+  font-size: 25rpx;
+}
+
+.tab.active {
+  color: #456b91;
+  background: #e8eef5;
+  border-radius: 10rpx;
+  font-weight: bold;
+}
+
+.booking-card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 28rpx;
+  margin-bottom: 25rpx;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #edf0f4;
+  margin-bottom: 18rpx;
+}
+
+.venue-name {
+  font-size: 30rpx;
+  font-weight: bold;
+}
+
+.status {
+  color: #456b91;
+  background: #e8eef5;
+  border-radius: 25rpx;
+  padding: 7rpx 16rpx;
+  font-size: 22rpx;
+}
+
+.info {
+  color: #69798a;
+  font-size: 25rpx;
+  margin: 15rpx 0;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 25rpx;
+}
+
+.small-button {
+  display: inline-block;
+  margin: 0 0 0 12rpx;
+  padding: 0 24rpx;
+  line-height: 68rpx;
+  height: 68rpx;
+  border-radius: 10rpx;
+  font-size: 24rpx;
+  background: #edf0f4;
+  color: #526477;
+}
+
+.small-button.primary {
+  background: #456b91;
+  color: #ffffff;
+}
+
+.small-button::after {
+  border: none;
+}
+
+.empty {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 70rpx 25rpx;
+  text-align: center;
+  margin-top: 25rpx;
+}
+
+.empty-icon {
+  font-size: 75rpx;
+  color: #aab7c5;
+}
+
+.empty-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-top: 20rpx;
+}
+
+.empty-text {
+  color: #8994a1;
+  font-size: 24rpx;
+  margin: 15rpx 0 30rpx;
+}

@@ -1,0 +1,214 @@
+page {
+  background: #f5f7fa;
+  color: #263445;
+  font-size: 28rpx;
+}
+
+.page {
+  padding: 30rpx;
+  padding-bottom: 160rpx;
+}
+
+/* 顶部 */
+
+.header {
+  padding: 25rpx 10rpx 35rpx;
+}
+
+.title {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: #294766;
+}
+
+.subtitle {
+  font-size: 25rpx;
+  color: #8793a1;
+  margin-top: 10rpx;
+}
+
+/* 搜索区域 */
+
+.search-box {
+  background: #ffffff;
+  border-radius: 18rpx;
+  padding: 30rpx;
+  margin-bottom: 35rpx;
+}
+
+.search-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  margin-bottom: 25rpx;
+}
+
+.search-item {
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #edf0f4;
+}
+
+.label {
+  display: block;
+  color: #8994a1;
+  font-size: 24rpx;
+  margin-bottom: 12rpx;
+}
+
+.picker-value {
+  display: flex;
+  justify-content: space-between;
+  font-size: 28rpx;
+}
+
+.arrow {
+  color: #9ba6b3;
+  font-size: 38rpx;
+}
+
+.search-button {
+  margin-top: 28rpx;
+  background: #456b91;
+  color: #ffffff;
+  border-radius: 12rpx;
+  font-size: 29rpx;
+}
+
+.search-button::after {
+  border: none;
+}
+
+/* 场地列表 */
+
+.section {
+  margin-bottom: 30rpx;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25rpx;
+}
+
+.section-title {
+  font-size: 34rpx;
+  font-weight: bold;
+}
+
+.section-more {
+  font-size: 24rpx;
+  color: #8793a1;
+}
+
+.venue-card {
+  background: #ffffff;
+  border-radius: 18rpx;
+  padding: 28rpx;
+  margin-bottom: 25rpx;
+}
+
+.venue-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.venue-name {
+  font-size: 32rpx;
+  font-weight: bold;
+}
+
+.venue-location {
+  font-size: 24rpx;
+  color: #8b96a3;
+  margin-top: 10rpx;
+}
+
+.venue-status {
+  background: #e9f0f7;
+  color: #456b91;
+  padding: 8rpx 18rpx;
+  border-radius: 30rpx;
+  font-size: 23rpx;
+}
+
+.venue-info {
+  display: flex;
+  gap: 30rpx;
+  color: #657384;
+  font-size: 24rpx;
+  margin-top: 25rpx;
+}
+
+.venue-time {
+  font-size: 25rpx;
+  margin-top: 22rpx;
+  color: #4d5e70;
+}
+
+.book-button {
+  margin-top: 25rpx;
+  background: #e8eef5;
+  color: #355a80;
+  border-radius: 10rpx;
+  font-size: 27rpx;
+}
+
+.book-button::after {
+  border: none;
+}
+
+/* 预约规则 */
+
+.rule-card {
+  background: #ffffff;
+  padding: 28rpx;
+  border-radius: 18rpx;
+  margin-bottom: 30rpx;
+}
+
+.rule-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-bottom: 20rpx;
+}
+
+.rule-text {
+  font-size: 24rpx;
+  color: #758291;
+  margin-top: 14rpx;
+}
+
+/* 底部导航 */
+
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 115rpx;
+  background: #ffffff;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  border-top: 1rpx solid #e6eaf0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #8c97a5;
+  font-size: 23rpx;
+}
+
+.tab-icon {
+  font-size: 38rpx;
+  margin-bottom: 5rpx;
+}
+
+.tab-item.active {
+  color: #456b91;
+  font-weight: bold;
+}
