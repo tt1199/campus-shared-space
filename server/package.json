@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node test/api-smoke.js",
     "start": "node src/app.js",
-    "migrate": "node scripts/migrate.js"
+    "migrate": "node scripts/migrate.js",
+    "verify:db": "node scripts/verify-db.js"
   },
   "keywords": [],
   "author": "",

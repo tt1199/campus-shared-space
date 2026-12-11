@@ -122,11 +122,15 @@
 ### 1. 准备数据库
 
 ```bash
-# 登录 MySQL 后执行（会创建/使用 zhiyue 库）
+# 1) 建库建表
 mysql -u root -p < database/schema.sql
+# 2) 导入演示数据（可选，但强烈建议：账号/场地/预约记录一次就位）
+mysql -u root -p zhiyue < database/seed.sql
 ```
 
-`schema.sql` 只建表，不含测试数据。至少要有 1 个学生和 1 个学院管理员（统计、申诉审核需要 `role='college_admin'`）：
+`seed.sql` 提供 3 个账号（学生 `id=1`、学院管理员 `id=2`、申诉测试学生 `id=3`）、5 个场地，以及覆盖 `checked_in` / `no_show` / `cancelled` / `confirmed` 四种状态的预约记录，时间用 `NOW()` 相对计算，任何时间导入都是"近几天"的数据。
+
+也可以手工插入最小数据：
 
 ```sql
 USE zhiyue;
@@ -232,7 +236,8 @@ npm start                 # 或 npx nodemon src/app.js
 
 ```bash
 cd server
-npm test        # 60 条断言：场地/查询/创建/取消/签到/申诉/信用分/统计/爽约处理
+npm test         # 60 条断言：场地/查询/创建/取消/签到/申诉/信用分/统计/爽约处理
+npm run verify:db  # 在临时库从零执行 schema.sql + seed.sql，验证建库脚本可用
 ```
 
 输出末尾应看到 `===== 汇总：通过 60，失败 0 =====`。测试会把 `userId=1`、`3` 的停权状态与信用分恢复为初始值。

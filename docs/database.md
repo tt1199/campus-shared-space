@@ -307,3 +307,5 @@ npm run migrate     # 幂等：已存在则跳过，不存在则 ALTER TABLE 补
 ```
 
 全新安装直接执行 `database/schema.sql`（其中已包含 `people` 列），无需迁移。
+
+演示数据可执行 `database/seed.sql`（3 个账号、5 个场地、4 条不同状态的预约），或在 `server/` 下运行 `npm run verify:db` 在临时库中从零验证建库脚本。
