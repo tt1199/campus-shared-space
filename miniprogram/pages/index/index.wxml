@@ -3,16 +3,108 @@
 
 <!-- 顶部标题 -->
 <view class="header">
-  <view class="title">智约</view>
-  <view class="subtitle">校园共享空间预约平台</view>
+  <view class="header-title">智约</view>
+  <view class="header-subtitle">校园共享空间预约平台</view>
 </view>
 
-<!-- 搜索区域 -->
-<view class="search-box">
-  <view class="search-title">寻找合适的空间</view>
+<!-- AI智能预约 -->
+<view class="ai-card">
+  <view class="ai-title">
+    <text class="ai-icon">✦</text>
+    AI 智能预约
+  </view>
 
-  <view class="search-item">
-    <text class="label">预约日期</text>
+  <view class="ai-desc">
+    描述你的预约需求，让AI帮你寻找合适的空间
+  </view>
+
+  <textarea
+    class="ai-input"
+    placeholder="例如：帮我预约明天下午两点到四点，4个人，想在图书馆讨论，需要安静一点。"
+    value="{{aiInput}}"
+    bindinput="onAiInput"
+    maxlength="1000"
+    auto-height
+  />
+
+  <button
+    class="ai-button"
+    bindtap="startAiBooking"
+    loading="{{aiLoading}}"
+    disabled="{{aiLoading}}"
+  >
+    {{aiLoading ? 'AI正在分析...' : '✦ 智能解析并推荐场地'}}
+  </button>
+
+  <!-- 解析结果 -->
+  <view wx:if="{{aiParsed}}" class="result-card">
+    <view class="result-title">预约信息解析结果</view>
+
+    <view class="result-row">
+      <text>预约日期</text>
+      <text>{{aiParsed.date || '未填写'}}</text>
+    </view>
+
+    <view class="result-row">
+      <text>预约时间</text>
+      <text>{{aiParsed.startTime || '--'}} 至 {{aiParsed.endTime || '--'}}</text>
+    </view>
+
+    <view class="result-row">
+      <text>预约人数</text>
+      <text>{{aiParsed.people || '未填写'}} 人</text>
+    </view>
+
+    <view class="result-row">
+      <text>场地需求</text>
+      <text>{{aiParsed.preference || '无特别要求'}}</text>
+    </view>
+  </view>
+
+  <!-- 错误提示 -->
+  <view wx:if="{{aiError}}" class="error-text">
+    {{aiError}}
+  </view>
+
+  <!-- AI推荐结果 -->
+  <view wx:if="{{aiCandidates.length > 0}}" class="recommend-area">
+    <view class="result-title">AI 推荐场地</view>
+
+    <view class="ai-answer">
+      {{aiAnswer}}
+    </view>
+
+    <view
+      wx:for="{{aiCandidates}}"
+      wx:key="id"
+      class="recommend-item"
+    >
+      <view class="recommend-info">
+        <view class="recommend-name">{{item.name}}</view>
+        <view class="recommend-detail">位置：{{item.location}}</view>
+        <view class="recommend-detail">容量：{{item.capacity}} 人</view>
+        <view class="recommend-detail">
+          开放时间：{{item.open_time}}—{{item.close_time}}
+        </view>
+      </view>
+
+      <button
+        class="choose-button"
+        data-index="{{index}}"
+        bindtap="chooseAiVenue"
+      >
+        选择场地
+      </button>
+    </view>
+  </view>
+</view>
+
+<!-- 普通场地查询 -->
+<view class="section">
+  <view class="section-title">寻找合适的空间</view>
+
+  <view class="form-item">
+    <text class="form-label">预约日期</text>
     <picker
       mode="date"
       value="{{date}}"
@@ -20,122 +112,75 @@
       end="{{maxDate}}"
       bindchange="onDateChange"
     >
-      <view class="picker-value">
-        {{date}}
-        <text class="arrow">›</text>
-      </view>
+      <view class="picker-value">{{date}}</view>
     </picker>
   </view>
 
-  <view class="search-item">
-    <text class="label">场地类型</text>
+  <view class="form-item">
+    <text class="form-label">场地类型</text>
     <picker
+      mode="selector"
       range="{{types}}"
       value="{{typeIndex}}"
       bindchange="onTypeChange"
     >
       <view class="picker-value">
         {{types[typeIndex]}}
-        <text class="arrow">›</text>
       </view>
     </picker>
   </view>
 
   <button class="search-button" bindtap="searchVenue">
-    查询空档
+    查询场地
   </button>
 </view>
 
-<!-- 场地列表 -->
+<!-- 普通场地列表 -->
 <view class="section">
+  <view class="section-title">场地列表</view>
 
-  <view class="section-header">
-    <text class="section-title">推荐场地</text>
-    <text class="section-more">校园空间</text>
-  </view>
-
-  <view class="venue-card" wx:for="{{venues}}" wx:key="id">
-
-    <view class="venue-top">
-      <view>
-        <view class="venue-name">{{item.name}}</view>
-        <view class="venue-location">{{item.location}}</view>
-      </view>
-
-      <view class="venue-status">
-        {{item.status}}
-      </view>
-    </view>
-
-    <view class="venue-info">
-      <text>容量：{{item.capacity}}人</text>
-      <text>类型：{{item.type}}</text>
-    </view>
-
-    <view class="venue-time">
-      可预约：{{item.time}}
-    </view>
+  <view
+    wx:for="{{venues}}"
+    wx:key="id"
+    class="venue-card"
+  >
+    <view class="venue-name">{{item.name}}</view>
+    <view class="venue-info">位置：{{item.location}}</view>
+    <view class="venue-info">类型：{{item.type}}</view>
+    <view class="venue-info">容量：{{item.capacity}} 人</view>
+    <view class="venue-info">状态：{{item.status}}</view>
+    <view class="venue-info">参考时段：{{item.time}}</view>
 
     <button
-      class="book-button"
+      class="booking-button"
       data-id="{{item.id}}"
       bindtap="goBooking"
     >
       立即预约
     </button>
-
   </view>
 
-</view>
-
-<!-- 预约规则 -->
-<view class="rule-card">
-  <view class="rule-title">预约规则</view>
-
-  <view class="rule-text">
-    · 最小预约时间为20分钟
-  </view>
-
-  <view class="rule-text">
-    · 单次预约最长3小时
-  </view>
-
-  <view class="rule-text">
-    · 相邻预约间隔15分钟
-  </view>
-
-  <view class="rule-text">
-    · 可提前3天预约
-  </view>
-
-  <view class="rule-text">
-    · 开始后15分钟未签到将释放场地
+  <view wx:if="{{venues.length === 0}}" class="empty-text">
+    暂无场地信息
   </view>
 </view>
 
-<!-- 底部导航 -->
-<view class="tabbar">
-
-  <view class="tab-item active">
-    <text class="tab-icon">⌂</text>
-    <text>首页</text>
-  </view>
-
-  <view class="tab-item" bindtap="goMyBooking">
-    <text class="tab-icon">▤</text>
+<!-- 底部功能入口 -->
+<view class="bottom-menu">
+  <view class="menu-item" bindtap="goMyBooking">
+    <text class="menu-icon">▤</text>
     <text>我的预约</text>
   </view>
 
-  <view class="tab-item" bindtap="goAppeal">
-    <text class="tab-icon">◇</text>
+  <view class="menu-item" bindtap="goAppeal">
+    <text class="menu-icon">↗</text>
     <text>取消与申诉</text>
   </view>
 
-  <view class="tab-item" bindtap="goCredit">
-    <text class="tab-icon">◆</text>
-    <text>信用分</text>
+  <view class="menu-item" bindtap="goCredit">
+    <text class="menu-icon">★</text>
+    <text>我的信用</text>
   </view>
-
 </view>
 
 </view>

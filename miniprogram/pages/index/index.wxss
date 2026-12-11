@@ -1,214 +1,260 @@
+
 page {
-  background: #f5f7fa;
-  color: #263445;
+  background: #f5f7fb;
+  color: #263247;
   font-size: 28rpx;
 }
 
 .page {
   padding: 30rpx;
-  padding-bottom: 160rpx;
+  padding-bottom: 60rpx;
 }
-
-/* 顶部 */
 
 .header {
-  padding: 25rpx 10rpx 35rpx;
+  padding: 35rpx 10rpx 40rpx;
 }
 
-.title {
+.header-title {
   font-size: 48rpx;
   font-weight: bold;
-  color: #294766;
+  color: #2458a6;
 }
 
-.subtitle {
+.header-subtitle {
+  margin-top: 12rpx;
   font-size: 25rpx;
-  color: #8793a1;
-  margin-top: 10rpx;
+  color: #8290a5;
 }
 
-/* 搜索区域 */
-
-.search-box {
-  background: #ffffff;
-  border-radius: 18rpx;
+/* AI区域 */
+.ai-card {
   padding: 30rpx;
-  margin-bottom: 35rpx;
+  background: #ffffff;
+  border-radius: 22rpx;
+  box-shadow: 0 8rpx 28rpx rgba(36, 88, 166, 0.07);
+  margin-bottom: 30rpx;
 }
 
-.search-title {
-  font-size: 32rpx;
+.ai-title {
+  font-size: 36rpx;
   font-weight: bold;
-  margin-bottom: 25rpx;
+  color: #2458a6;
 }
 
-.search-item {
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #edf0f4;
+.ai-icon {
+  margin-right: 12rpx;
+  color: #e5a93d;
 }
 
-.label {
-  display: block;
-  color: #8994a1;
+.ai-desc {
+  margin-top: 15rpx;
+  margin-bottom: 24rpx;
+  color: #8491a5;
   font-size: 24rpx;
-  margin-bottom: 12rpx;
 }
 
-.picker-value {
-  display: flex;
-  justify-content: space-between;
+.ai-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 170rpx;
+  padding: 22rpx;
+  background: #f4f7fc;
+  border: 1rpx solid #e3eaf5;
+  border-radius: 14rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.ai-button {
+  margin-top: 24rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 14rpx;
+  background: #2864b5;
+  color: #ffffff;
   font-size: 28rpx;
 }
 
-.arrow {
-  color: #9ba6b3;
-  font-size: 38rpx;
-}
-
-.search-button {
+.result-card {
   margin-top: 28rpx;
-  background: #456b91;
-  color: #ffffff;
-  border-radius: 12rpx;
-  font-size: 29rpx;
+  padding: 24rpx;
+  background: #f4f8ff;
+  border-radius: 14rpx;
 }
 
-.search-button::after {
-  border: none;
+.result-title {
+  margin-bottom: 20rpx;
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #2458a6;
 }
 
-/* 场地列表 */
-
-.section {
-  margin-bottom: 30rpx;
-}
-
-.section-header {
+.result-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 25rpx;
+  padding: 14rpx 0;
+  font-size: 25rpx;
+  color: #526176;
+  border-bottom: 1rpx solid #e8edf5;
+}
+
+.result-row:last-child {
+  border-bottom: none;
+}
+
+.error-text {
+  margin-top: 20rpx;
+  padding: 18rpx;
+  background: #fff2f0;
+  color: #cf5548;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+}
+
+.recommend-area {
+  margin-top: 30rpx;
+}
+
+.ai-answer {
+  margin-bottom: 20rpx;
+  padding: 20rpx;
+  background: #f4f7fc;
+  border-radius: 12rpx;
+  color: #526176;
+  line-height: 1.7;
+  font-size: 25rpx;
+}
+
+.recommend-item {
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+  background: #ffffff;
+  border: 1rpx solid #e4eaf3;
+  border-radius: 14rpx;
+}
+
+.recommend-name {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #263d60;
+}
+
+.recommend-detail {
+  margin-top: 12rpx;
+  color: #7b8798;
+  font-size: 24rpx;
+}
+
+.choose-button {
+  margin-top: 22rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  background: #eaf2ff;
+  color: #2864b5;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+}
+
+/* 普通查询 */
+.section {
+  margin-bottom: 28rpx;
+  padding: 28rpx;
+  background: #ffffff;
+  border-radius: 20rpx;
 }
 
 .section-title {
+  margin-bottom: 25rpx;
   font-size: 34rpx;
   font-weight: bold;
+  color: #263d60;
 }
 
-.section-more {
-  font-size: 24rpx;
-  color: #8793a1;
+.form-item {
+  margin-bottom: 24rpx;
 }
 
+.form-label {
+  display: block;
+  margin-bottom: 12rpx;
+  color: #68778c;
+  font-size: 25rpx;
+}
+
+.picker-value {
+  padding: 22rpx;
+  background: #f4f7fc;
+  border-radius: 12rpx;
+  color: #344761;
+}
+
+.search-button {
+  margin-top: 10rpx;
+  height: 82rpx;
+  line-height: 82rpx;
+  background: #2864b5;
+  color: #ffffff;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}
+
+/* 普通场地卡片 */
 .venue-card {
-  background: #ffffff;
-  border-radius: 18rpx;
-  padding: 28rpx;
-  margin-bottom: 25rpx;
-}
-
-.venue-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  margin-bottom: 22rpx;
+  padding: 25rpx;
+  border: 1rpx solid #e9edf3;
+  border-radius: 16rpx;
 }
 
 .venue-name {
-  font-size: 32rpx;
+  margin-bottom: 18rpx;
+  font-size: 31rpx;
   font-weight: bold;
-}
-
-.venue-location {
-  font-size: 24rpx;
-  color: #8b96a3;
-  margin-top: 10rpx;
-}
-
-.venue-status {
-  background: #e9f0f7;
-  color: #456b91;
-  padding: 8rpx 18rpx;
-  border-radius: 30rpx;
-  font-size: 23rpx;
+  color: #263d60;
 }
 
 .venue-info {
-  display: flex;
-  gap: 30rpx;
-  color: #657384;
+  margin-top: 12rpx;
+  color: #7c899a;
   font-size: 24rpx;
-  margin-top: 25rpx;
 }
 
-.venue-time {
-  font-size: 25rpx;
+.booking-button {
   margin-top: 22rpx;
-  color: #4d5e70;
+  height: 76rpx;
+  line-height: 76rpx;
+  background: #eaf2ff;
+  color: #2864b5;
+  border-radius: 12rpx;
+  font-size: 26rpx;
 }
 
-.book-button {
-  margin-top: 25rpx;
-  background: #e8eef5;
-  color: #355a80;
-  border-radius: 10rpx;
-  font-size: 27rpx;
+.empty-text {
+  padding: 30rpx;
+  text-align: center;
+  color: #9aa5b4;
 }
 
-.book-button::after {
-  border: none;
-}
-
-/* 预约规则 */
-
-.rule-card {
-  background: #ffffff;
-  padding: 28rpx;
-  border-radius: 18rpx;
-  margin-bottom: 30rpx;
-}
-
-.rule-title {
-  font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 20rpx;
-}
-
-.rule-text {
-  font-size: 24rpx;
-  color: #758291;
-  margin-top: 14rpx;
-}
-
-/* 底部导航 */
-
-.tabbar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 115rpx;
-  background: #ffffff;
+/* 底部菜单 */
+.bottom-menu {
   display: flex;
   justify-content: space-around;
-  align-items: center;
-  border-top: 1rpx solid #e6eaf0;
-  padding-bottom: env(safe-area-inset-bottom);
+  margin-top: 30rpx;
+  padding: 30rpx 10rpx;
+  background: #ffffff;
+  border-radius: 18rpx;
 }
 
-.tab-item {
+.menu-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #8c97a5;
-  font-size: 23rpx;
+  color: #66768c;
+  font-size: 24rpx;
 }
 
-.tab-icon {
+.menu-icon {
+  margin-bottom: 12rpx;
+  color: #2864b5;
   font-size: 38rpx;
-  margin-bottom: 5rpx;
-}
-
-.tab-item.active {
-  color: #456b91;
-  font-weight: bold;
 }

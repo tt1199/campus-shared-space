@@ -1,93 +1,249 @@
 # 智约——校园共享空间预约平台
 
-## 一、项目简介
+面向校园师生的共享空间（自习室、讨论室、会议室）预约系统：**微信小程序（TypeScript）+ Node.js/Express 后端 + MySQL 8.4 + DeepSeek AI**。
 
-**智约——校园共享空间预约平台**是一款面向校园师生的共享空间预约微信小程序，主要用于解决校园自习室、会议室等公共空间使用过程中存在的预约不便、时间冲突、管理效率低等问题。
+学生端可以查场地、AI 自然语言下单、提交预约、查看/取消预约、扫码签到、提交申诉、查看信用分；管理员端提供预约统计、场地统计、待审申诉审核接口。**所有业务规则（时间粒度、时长、间隔、开放时间、停权、冲突）都由后端执行**，AI 只负责理解需求与推荐，不替代后端校验。
 
-用户可以通过小程序查看场地信息、选择预约时间、提交预约申请、查看预约记录，并进行签到、取消预约和申诉等操作，实现校园共享空间预约流程的数字化管理。
+---
 
-## 二、项目主要功能
+## 一、功能模块
 
-本项目主要包含以下六个功能模块：
+| 模块 | 页面/接口 | 说明 |
+|---|---|---|
+| 首页 | `pages/index` | 场地列表、类型筛选、自然语言 AI 下单入口 |
+| 预约下单 | `pages/booking` | 选日期/时间/人数，前端预校验后提交 `POST /api/reservations` |
+| 我的预约 | `pages/mybooking` | `GET /api/reservations/user/:id` 拉真实数据，支持筛选与取消 |
+| 扫码签到 | `pages/checkin` | `GET /api/reservations/:id` + `POST /api/checkins/:id` 真实落库 |
+| 取消与申诉 | `pages/appeal` | 取消预约、提交申诉、查看申诉记录与审核意见 |
+| 信用分 | `pages/credit` | `GET /api/users/:id` 读取信用分、爽约次数、停权状态与扣分记录 |
+| AI 能力 | `/api/ai/*` | 规则问答、自然语言解析、场地推荐 |
+| 统计（管理员） | `/api/statistics/*` | 总体统计、场地统计、近 7 天趋势 |
+| 爽约处理 | `services/noShowService` | 启动时 + 每分钟扫描，超 15 分钟未签到自动转 `no_show`，2 次停权 7 天 |
 
-| 功能模块 | 主要功能 |
-|---|---|
-| 首页 | 展示场地信息、场地类型和预约规则，提供功能入口 |
-| 预约下单 | 选择预约日期、时间、人数和使用用途，提交预约 |
-| 我的预约 | 查看预约记录、筛选预约状态、取消预约 |
-| 扫码签到 | 提供签到操作入口，模拟预约签到流程 |
-| 取消与申诉 | 管理预约取消，并提交申诉信息 |
-| 信用分 | 展示用户信用分、信用等级和信用规则 |
+---
 
-## 三、预约规则
+## 二、技术栈
 
-平台根据课程项目要求设置以下预约规则：
+| 层 | 选型 | 版本 |
+|---|---|---|
+| 前端 | 微信小程序 + TypeScript | TS 编译插件 `typescript` |
+| 后端 | Node.js + Express | Node 24 / Express 5 |
+| 数据库 | MySQL（InnoDB，utf8mb4） | 8.4.13 |
+| 数据库驱动 | mysql2/promise（连接池） | ^3.26 |
+| AI | DeepSeek（OpenAI 兼容 SDK） | model `deepseek-flash` |
+| 版本管理 | Git / GitHub | 仓库含 `.git` |
 
-1. 最小预约时间粒度为20分钟。
-2. 单次预约最长不超过3小时。
-3. 相邻预约时段之间需要间隔15分钟。
-4. 用户最多提前3天预约。
-5. 用户预约后未签到，系统将在15分钟后自动释放预约资源。
-6. 用户在7天内累计爽约2次，将停权7天。
+---
 
-## 四、开发技术与环境
+## 三、系统架构
 
-- 开发工具：微信开发者工具
-- 开发平台：微信小程序
-- 开发语言：TypeScript
-- 页面结构：WXML
-- 页面样式：WXSS
-- 数据存储：微信小程序本地缓存
-- 版本管理：Git
-- 项目托管：GitHub
+```text
+┌──────────────────────────────┐
+│ 微信开发者工具模拟器 / 真机    │
+│ 小程序（WXML + WXSS + TS）    │
+└──────────────┬───────────────┘
+               │ HTTP + JSON（wx.request）
+               ▼
+┌──────────────────────────────┐          ┌────────────────────────┐
+│ Node.js + Express  :3000      │  mysql2  │ MySQL 8.4  zhiyue       │
+│  ├ routes/   7 个路由模块      │◀────────▶│ users / venues         │
+│  ├ services/ 爽约扫描任务      │  连接池   │ reservations / check_ins│
+│  └ utils/    时间格式化        │          │ appeals                │
+└──────────────┬───────────────┘          └────────────────────────┘
+               │ HTTPS（OpenAI SDK）
+               ▼
+┌──────────────────────────────┐
+│ DeepSeek API                  │
+│ deepseek-flash                │
+└──────────────────────────────┘
+```
 
-## 五、项目目录结构
+**预约主链路（写操作全在事务里）：**
+
+```text
+小程序 booking.ts
+  → 前端预校验（人数/粒度/时长/3天）
+  → POST /api/reservations
+       后端：参数与格式校验 → 场地可用性 → 用户停权 → 开放时间 → 冲突(15分钟间隔)
+             → 生成预约号 → INSERT（事务 + FOR UPDATE）
+  → 返回 201 → 跳转「我的预约」
+```
+
+---
+
+## 四、目录结构
 
 ```text
 低保真原型/
-├── miniprogram/
+├── miniprogram/                  # 小程序源码
 │   ├── pages/
-│   │   ├── index/          # 首页
-│   │   ├── booking/        # 预约下单
-│   │   ├── mybooking/      # 我的预约
-│   │   ├── checkin/        # 扫码签到
-│   │   ├── appeal/         # 取消与申诉
-│   │   └── credit/         # 信用分
-│   ├── utils/              # 工具文件
-│   ├── app.json            # 小程序全局配置
-│   ├── app.ts              # 小程序入口文件
-│   └── app.wxss            # 全局样式文件
-├── typings/                # TypeScript 类型定义
-├── package.json            # 项目依赖配置
-├── project.config.json     # 微信开发者工具项目配置
-├── project.private.config.json
-├── tsconfig.json           # TypeScript 配置
-└── README.md               # 项目说明文档
+│   │   ├── index/                # 首页 + AI 下单入口
+│   │   ├── booking/              # 预约下单
+│   │   ├── mybooking/            # 我的预约
+│   │   ├── checkin/              # 扫码签到（模拟扫码，真实落库）
+│   │   ├── appeal/               # 取消与申诉
+│   │   ├── credit/               # 信用分
+│   │   └── logs/                 # 示例组件页
+│   ├── utils/
+│   │   ├── config.ts             # 后端地址、测试用户ID（共享模块）
+│   │   └── util.ts               # 时间格式化
+│   ├── app.ts / app.json / app.wxss
+├── typings/                      # 小程序 TypeScript 类型定义
+├── server/                       # 后端
+│   ├── src/
+│   │   ├── app.js                # 入口：中间件、路由挂载、爽约定时任务
+│   │   ├── config/db.js          # mysql2 连接池
+│   │   ├── routes/
+│   │   │   ├── venueRoutes.js    # 场地
+│   │   │   ├── userRoutes.js     # 用户/信用分
+│   │   │   ├── reservationRoutes.js  # 预约：列表/详情/创建/取消
+│   │   │   ├── checkinRoutes.js  # 签到：签到/查询
+│   │   │   ├── appealRoutes.js   # 申诉：提交/查询/待审/审核
+│   │   │   ├── statisticsRoutes.js   # 统计
+│   │   │   └── aiRoutes.js       # AI 问答/解析/推荐
+│   │   ├── services/noShowService.js # 爽约自动处理
+│   │   └── utils/datetime.js     # Date → "YYYY-MM-DD HH:mm:ss"
+│   ├── .env.example              # 环境变量样例（真实 .env 不入库）
+│   └── package.json
+├── database/schema.sql           # 建表脚本
+├── docs/
+│   ├── api.md                    # 接口文档
+│   ├── database.md               # 数据库设计说明
+│   └── ai-log.md                 # AI 使用日志
+├── project.config.json           # 微信开发者工具配置（含 TS 编译插件）
+├── tsconfig.json                 # 严格模式：strict + noUnusedLocals
+└── README.md
 ```
 
-## 六、项目运行方法
+---
 
-1. 安装并打开微信开发者工具。
-2. 选择导入项目。
-3. 选择本项目所在的文件夹。
-4. 根据项目实际配置选择小程序 AppID 或测试号。
-5. 等待项目编译完成。
-6. 在模拟器中查看小程序运行效果。
+## 五、启动步骤
 
-## 七、数据存储说明
+### 1. 准备数据库
 
-当前项目主要通过微信小程序本地缓存功能进行数据存储，使用 `wx.setStorageSync()` 和 `wx.getStorageSync()` 实现预约信息、申诉信息及信用记录等数据的保存与读取。
+```bash
+# 登录 MySQL 后执行（会创建/使用 zhiyue 库）
+mysql -u root -p < database/schema.sql
+```
 
-目前项目以本地模拟数据为主，尚未接入完整的云数据库、后台管理系统和真实二维码签到服务。
+`schema.sql` 只建表，不含测试数据。至少要有 1 个学生和 1 个学院管理员（统计、申诉审核需要 `role='college_admin'`）：
 
-## 八、项目仓库
+```sql
+USE zhiyue;
+INSERT INTO users (student_no, name, role) VALUES ('TEST001', '测试学生', 'student');
+INSERT INTO users (student_no, name, role) VALUES ('ADMIN001', '测试学院管理员', 'college_admin');
+INSERT INTO venues (name, location, description, capacity, open_time, close_time)
+VALUES ('第一教学楼自习室', '第一教学楼 201 室', '安静自习空间', 20, '08:00:00', '22:00:00');
+```
 
-GitHub 仓库地址：
+### 2. 启动后端
 
-https://github.com/tt1199/campus-shared-space
+```bash
+cd server
+cp .env.example .env      # Windows: copy .env.example .env
+# 编辑 .env，填写 DB_PASSWORD 与 DEEPSEEK_API_KEY
 
-## 九、项目说明
+npm install
+npm run migrate           # 老库补齐 people 列（全新库可跳过，幂等）
+npm start                 # 或 npx nodemon src/app.js
+```
 
-本项目为创新创业及软件开发课程实践项目，主要用于展示校园共享空间预约平台的功能设计、页面交互和基本业务流程。
+启动成功会看到：
 
-后续可进一步完善用户身份认证、云端数据管理、场地实时状态同步、自动信用分计算以及后台管理等功能。
+```text
+智约后端服务已启动：http://localhost:3000
+[爽约处理] 本次处理 0 条预约
+```
+
+自检：浏览器打开 `http://127.0.0.1:3000/api/health`，应返回 `{"code":200,"message":"后端和数据库连接正常"}`。
+
+### 3. 启动小程序
+
+1. 微信开发者工具 → 导入项目 → 选择 `低保真原型/` 目录（`miniprogramRoot` 已指向 `miniprogram/`）。
+2. AppID 用你自己的测试号即可。
+3. 项目已开启 TypeScript 编译插件（`project.config.json` 的 `useCompilerPlugins: ["typescript"]`），保存 `.ts` 会自动编译。
+4. 详情 → 本地设置 → 勾选 **「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」**（否则 `http://127.0.0.1:3000` 会被拦截）。
+5. 编译运行。
+
+> 后端地址集中在小程序 `utils/config.ts` 的 `API_BASE`。模拟器用 `http://127.0.0.1:3000`；**真机调试必须改成电脑的局域网 IP**（如 `http://192.168.1.10:3000`），手机上的 `127.0.0.1` 指向手机自己。
+
+---
+
+## 六、环境变量清单（`server/.env`）
+
+| 变量 | 必填 | 示例 | 说明 |
+|---|---|---|---|
+| `DB_HOST` | 是 | `localhost` | MySQL 地址（用 `127.0.0.1` 可避免部分环境解析到 IPv6） |
+| `DB_PORT` | 是 | `3306` | MySQL 端口 |
+| `DB_USER` | 是 | `root` | 数据库账号 |
+| `DB_PASSWORD` | 是 | `******` | 数据库密码，**不要提交到仓库** |
+| `DB_NAME` | 是 | `zhiyue` | 库名，需与 `schema.sql` 一致 |
+| `PORT` | 否 | `3000` | 后端端口，默认 3000 |
+| `DEEPSEEK_API_KEY` | AI 功能必填 | `sk-...` | DeepSeek 密钥；缺失时 AI 接口返回 500「AI服务尚未配置API密钥」 |
+| `DEEPSEEK_BASE_URL` | 否 | `https://api.deepseek.com` | 不填时代码内默认同值 |
+
+`.gitignore` 已忽略 `.env` 与 `node_modules/`，仓库内只保留 `.env.example`。
+
+---
+
+## 七、关键设计说明
+
+1. **业务规则由后端执行**：前端校验只为体验，`POST /api/reservations` 会独立重算人数容量、粒度、时长、开放时间、冲突与停权，绕过前端也拦得住。
+2. **时间统一用本地时间字符串**：MySQL `DATETIME` 由 `DATE_FORMAT` 直接输出 `YYYY-MM-DD HH:mm:ss`，避免 mysql2 把 Date 序列化成 UTC 的 `...Z`（否则小程序显示会差 8 小时，详见 `docs/ai-log.md` 第 1、5 条）。
+3. **写操作使用事务 + `FOR UPDATE`**：创建、取消、签到、申诉审核都在事务内加行锁，避免并发下的状态错乱。
+4. **冲突检测用区间重叠 + 缓冲**：`start_time < 新结束+15min AND end_time > 新开始-15min`，而不是对 `(venue_id, start_time)` 建唯一索引——后者挡不住跨时段的区间重叠。
+5. **状态机单一来源**：`reservations.status` 的合法取值由 `ENUM` 约束，页面只做文案映射。
+
+---
+
+## 八、常见错误排查
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `无法连接服务器` / 全部接口失败 | 后端没启动，或端口被占 | `netstat -ano \| findstr :3000` 查占用；换 `PORT` 或结束旧进程 |
+| `/api/health` 返回 500「数据库连接失败」 | MySQL 未启动 / `.env` 密码错 / 库不存在 | 先 `mysql -u root -p` 手动连一次，确认 `zhiyue` 存在 |
+| 小程序报 `request:fail url not in domain list` | 未关域名校验或地址写成 `localhost` | 勾选「不校验合法域名」，`API_BASE` 用 `http://127.0.0.1:3000` |
+| AI 接口 502 | 密钥无效、额度不足或网络不通 | 看后端控制台 `AI接口调用失败：` 后面打印的真实错误 |
+| AI 接口 500「AI服务尚未配置API密钥」 | `.env` 缺 `DEEPSEEK_API_KEY` | 补上并重启后端 |
+| 页面时间比实际少 8 小时 / 带 `T`、`Z` | 接口返回了 Date 序列化的 UTC 字符串 | 确认后端查询用了 `DATE_FORMAT(...)`，且返回 `"YYYY-MM-DD HH:mm:ss"` |
+| 开发者工具「问题」面板 `TS2451 Cannot redeclare block-scoped variable` | 多个 `.ts` 顶层声明了同名 `const`，且文件没有 import/export 被当作全局脚本 | 共享配置放 `utils/config.ts` 并 `import` 使用 |
+| 预约报「用户处于预约停权期」 | 7 天内爽约 2 次触发了停权 | 正常业务拦截；测试可执行 `UPDATE users SET suspended_until=NULL, no_show_count=0 WHERE id=1;` |
+| 签到报「当前不在允许签到的时间范围内」 | 只在「开始前 15 分钟 ~ 结束时间」内允许签到 | 属于正常拦截，用临近开始的预约测试 |
+| 统计/申诉管理接口 403 | 该接口要求 `role='college_admin'` | 用管理员 `id` 传 `adminId`，如 `?adminId=2` |
+
+---
+
+## 九、接口与文档
+
+- 接口文档：[`docs/api.md`](docs/api.md)（预约、查询、签到、取消、统计、用户信用、申诉、AI，含参数、真实响应示例、错误码表）
+- 数据库设计：[`docs/database.md`](docs/database.md)（表结构、索引、字段取值、设计取舍）
+- AI 使用日志：[`docs/ai-log.md`](docs/ai-log.md)（20 条，含任务、提示词要点、采纳/驳回、发现的问题）
+
+## 十、已知限制
+
+1. 未接入微信登录（`wx.login` + `openid`），学生固定为 `userId=1`，管理员固定 `adminId=2`。
+2. 扫码签到用按钮模拟，没有真实二维码解析。
+3. 未做后台管理前端页面，统计与审核仅提供接口。
+4. `completed` 状态不会自动流转（预约结束后需人工或后续定时任务置位）。
+
+## 十一、自检与测试
+
+后端自带接口冒烟测试，会真实读写数据库并在结束时清理测试数据：
+
+```bash
+cd server
+npm test        # 60 条断言：场地/查询/创建/取消/签到/申诉/信用分/统计/爽约处理
+```
+
+输出末尾应看到 `===== 汇总：通过 60，失败 0 =====`。测试会把 `userId=1`、`3` 的停权状态与信用分恢复为初始值。
+
+前端类型检查（可选，需临时安装 typescript）：
+
+```bash
+npx tsc --noEmit -p tsconfig.json
+```
+
+## 十二、仓库
+
+- GitHub：<https://github.com/tt1199/campus-shared-space>
+- 分支：`main`

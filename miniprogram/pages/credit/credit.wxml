@@ -10,6 +10,8 @@
     <view class="score">{{score}}</view>
     <view class="level">{{level}}</view>
     <view class="score-tip">信用分满分为100分</view>
+    <view class="score-tip">累计爽约：{{noShowCount}} 次</view>
+    <view class="score-tip" wx:if="{{isSuspended}}">当前处于停权期，解禁时间：{{suspendedUntil}}</view>
   </view>
 
   <view class="section">
@@ -48,7 +50,6 @@
         <text class="record-value">{{item.value}}</text>
       </view>
     </view>
-
     <view wx:else class="empty">
       暂无信用记录
     </view>

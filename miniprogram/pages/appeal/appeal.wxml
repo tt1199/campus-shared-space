@@ -16,8 +16,13 @@
         </view>
         <view class="info">{{item.date}}　{{item.startTime}} - {{item.endTime}}</view>
         <view class="info">{{item.location}}</view>
-        <button class="cancel-btn" size="mini"
-          data-id="{{item.id}}" bindtap="cancelBooking">取消预约</button>
+        <button
+          wx:if="{{item.canCancel}}"
+          class="cancel-btn"
+          size="mini"
+          data-id="{{item.id}}"
+          bindtap="cancelBooking"
+        >取消预约</button>
       </view>
     </block>
 
@@ -28,10 +33,19 @@
     <view class="section-title">提交申诉</view>
 
     <view class="form-item">
-      <view class="form-label">申诉类型</view>
-      <picker mode="selector" range="{{appealTypes}}" value="{{typeIndex}}" bindchange="chooseType">
-        <view class="picker">{{appealTypes[typeIndex]}}　›</view>
+      <view class="form-label">选择申诉记录</view>
+
+      <picker
+        wx:if="{{appealTargets.length > 0}}"
+        mode="selector"
+        range="{{appealTargetLabels}}"
+        value="{{targetIndex}}"
+        bindchange="chooseTarget"
+      >
+        <view class="picker">{{appealTargetLabels[targetIndex]}}　›</view>
       </picker>
+
+      <view wx:else class="empty">暂无可申诉的记录（爽约或已取消的预约）</view>
     </view>
 
     <view class="form-item">
@@ -49,8 +63,27 @@
     <button class="submit-btn" bindtap="submitAppeal">提交申诉</button>
   </view>
 
+  <view class="section">
+    <view class="section-title">我的申诉记录</view>
+
+    <block wx:if="{{appealRecords.length > 0}}">
+      <view class="booking-card" wx:for="{{appealRecords}}" wx:key="id">
+        <view class="card-top">
+          <text class="venue">{{item.typeText}} · 预约 {{item.reservationId}}</text>
+          <text class="status">{{item.statusText}}</text>
+        </view>
+        <view class="info">{{item.reason}}</view>
+        <view class="info" wx:if="{{item.adminRemark}}">审核意见：{{item.adminRemark}}</view>
+        <view class="info">{{item.time}}</view>
+      </view>
+    </block>
+
+    <view wx:else class="empty">暂无申诉记录</view>
+  </view>
+
   <view class="tip">
-    提示：提交申诉后，系统将记录申诉内容。本原型采用本地模拟数据，不代表真实审核结果。
+    提示：申诉提交后由学院管理员审核，审核结果会影响爽约累计与停权状态。
+    预约规则由后端统一校验，AI 只提供建议，不替代后端判断。
   </view>
 
   <view class="bottom-nav">

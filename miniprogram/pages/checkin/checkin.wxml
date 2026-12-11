@@ -27,6 +27,16 @@
     <text class="label">预约时间</text>
     <text class="value">{{booking.startTime}}—{{booking.endTime}}</text>
   </view>
+
+  <view class="info-row">
+    <text class="label">预约状态</text>
+    <text class="value">{{booking.status}}</text>
+  </view>
+
+  <view class="info-row" wx:if="{{checkedIn && checkinTime}}">
+    <text class="label">签到时间</text>
+    <text class="value">{{checkinTime}}</text>
+  </view>
 </view>
 
 <view class="scan-card">
@@ -61,10 +71,15 @@
 </view>
 
 <view class="tip-card">
+  <button class="scan-button" bindtap="goMyBooking">返回我的预约</button>
+</view>
+
+<view class="tip-card">
   <view class="tip-title">签到须知</view>
   <view>1. 请在预约开始后及时签到。</view>
   <view>2. 开始后15分钟仍未签到，系统将自动释放场地。</view>
-  <view>3. 签到成功后，预约状态将更新为已完成。</view>
+  <view>3. 签到成功后，预约状态将更新为已签到。</view>
+  <view>4. 当前为课程项目演示，扫码环节用按钮模拟，签到结果真实写入数据库。</view>
 </view>
 
 </view>

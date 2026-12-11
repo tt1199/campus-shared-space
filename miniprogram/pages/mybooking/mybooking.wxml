@@ -27,9 +27,10 @@
         <view class="status">{{item.status}}</view>
       </view>
 
-      <view class="info">预约编号：{{item.id}}</view>
+      <view class="info">预约编号：{{item.reservationNo}}</view>
       <view class="info">预约日期：{{item.date}}</view>
       <view class="info">预约时间：{{item.startTime}}—{{item.endTime}}</view>
+      <view class="info">场地位置：{{item.location}}</view>
       <view class="info">使用人数：{{item.people}}人</view>
 
       <view class="card-actions">
@@ -43,7 +44,7 @@
         </button>
 
         <button
-          wx:if="{{item.status === '待使用'}}"
+          wx:if="{{item.canCancel}}"
           class="small-button"
           data-id="{{item.id}}"
           bindtap="cancelBooking"
