@@ -293,6 +293,62 @@ index.ts(318,64):  error TS2339: Property 'message' does not exist on type 'stri
 
 ---
 
+### 21. 作业三要"管理后台"，但项目里根本没有管理端 【本轮实测】
+
+**任务**：补齐管理后台，满足"打包发布、Nginx 托管、/api 反代、刷新子路由不 404、同域无跨域"。
+
+**提示词要点**：让 AI 对比"Vue3 + Vite 工程"与"零构建单页"两种做法的部署成本，并说明 history 路由为什么必须配 `try_files`。
+
+**采纳情况**：采纳**零构建单页**（`admin/` 即发布产物，原生 JS + pushState 路由）；**驳回** Vue 工程方案——交付物要求"别人照着能重部署"，多一层 `npm install/build` 就多一个失败点，而本项目页面量级不需要框架。
+
+**发现的问题**：后端原本没有任何静态托管能力，也没有管理端接口；`app.js` 的 404 处理会把 `/reservations` 这类前端路由直接返回 `接口不存在：GET /reservations`。
+**修复**：`app.js` 增加 `express.static(admin)` + 非 `/api`、`/uploads` 的 GET 兜底到 `index.html`；`deploy/nginx.conf` 用 `try_files $uri $uri/ /index.html` 做生产等价配置；新增 `/api/admin/*` 六个接口。
+**复核**：`npm run test:admin` 断言"子路由刷新 → 200 HTML""静态资源 200""接口 404 仍返回 JSON"。
+
+---
+
+### 22. 登录鉴权：bcrypt + JWT 的组合装不上，改用内置 crypto 【本轮实测】
+
+**任务**：作业要求"三个角色各一个演示账号，密码写进记录单"，需要真正的账号密码登录。
+
+**提示词要点**：要求给出"不新增依赖"的等价方案，并说明密码存储与令牌签名的安全边界。
+
+**采纳情况**：采纳 **`crypto.scrypt` 加盐哈希 + HMAC-SHA256 自包含令牌**；**驳回**"`npm i bcrypt jsonwebtoken`"——本机 `node_modules` 无法新建目录（沙箱 ACL，`EPERM`），加依赖会导致别人克隆后行为不一致，也增加部署前置条件。
+
+**发现的问题**：项目此前完全没有身份体系，管理端接口靠 `?adminId=` 裸传，任何人改成 `adminId=2` 就是管理员；`/api/statistics/*` 与 `/api/appeals/pending` 都有这个问题。
+**修复**：`users.password_hash` 列 + `scripts/seed.js` 写入演示账号；`/api/auth/login`、`/api/auth/me`；`middleware/auth.js` 的 `requireAuth` 与 `requireRole`；`/api/admin/*` 全部要求 Bearer 令牌并按角色放行。旧的 `?adminId=` 接口保留以兼容，文档中标注为课程阶段的过渡方案。
+**复核**：44 条断言覆盖"密码错误 401""无令牌 401""学生访问管理接口 403""场地管理员建场地 403""管理员全通过"。
+
+---
+
+### 23. 管理后台上传图片时踩到"相对路径校验" 【本轮实测】
+
+**任务**：让场地图片上传后能真正显示。
+
+**提示词要点**：要求区分"对象存储返回绝对 URL"与"本地驱动返回 `/uploads/...` 相对路径"两种情况。
+
+**采纳情况**：采纳"校验放宽到 `http(s)://` 或 `/uploads/`"；**驳回**"只允许 http(s) 绝对地址"——那会把本地驱动直接判死。
+
+**发现的问题**：`PATCH /api/admin/venues/:id` 最初只接受 `http(s)://` 开头的图片地址，而 `local` 驱动返回的是 `/uploads/202612/xxx.png`，前端一提交就 400。
+**修复**：正则改为 `^(https?://|/uploads/)`，且空串表示清除图片。
+**复核**：上传 1x1 PNG → 201 → `GET` 该 URL 返回 200/`image/*` → `PATCH` 写入 `venues.image_url` → 查询确认已保存 → 测试结束复原。
+
+---
+
+### 24. 对象存储：装不了 SDK，就用 Node 内置 crypto 手写 S3 预签名 【本轮实测】
+
+**任务**：满足"签到照片、场地图片走云对象存储，返回可访问 URL，二进制不入库"。
+
+**提示词要点**：要求给出"浏览器直传、后端只签发地址"的架构，并说明为什么二进制不经过 Node。
+
+**采纳情况**：采纳 **存储适配层 + 两种驱动**（`local` 落盘 / `s3` 预签名直传）；`s3` 签名用 `crypto` 手写 SigV4，**未引入 `@aws-sdk/client-s3`**（安装被 `EPERM` 拦下）。同时明确标注：`s3` 驱动未在真实桶联调，需用 `npm run storage:check` 自测。
+
+**发现的问题**：上传接口若直接转发二进制，会让 Node 承担带宽与内存压力；而 `local` 驱动在容器/多实例部署下又不可用。另外数据库里绝不能存 BLOB，否则备份与查询都会被拖垮。
+**修复**：`storage/index.js` 统一接口 `save()`，返回 `{ mode, url, key, uploadUrl }`；`routes/uploadRoutes.js` 只做类型与 5MB 大小校验；`PATCH /venues` 只保存 URL；`scripts/storage-check.js` 做真实 PUT/GET 自检。
+**复核**：`local` 驱动端到端通过（上传→落盘→HTTP 200→写回 `image_url`）；`s3` 驱动生成含 `X-Amz-Signature` 的预签名地址，待真实桶验证。
+
+---
+
 ## 五、条目汇总
 | # | 任务 | 结论 |
 |---|---|---|
@@ -316,3 +372,7 @@ index.ts(318,64):  error TS2339: Property 'message' does not exist on type 'stri
 | 18 | 密钥与样例配置 | 采纳 .env + .env.example |
 | 19 | 人数未落库、后端无容量校验 | 采纳独立校验 + 幂等迁移 |
 | 20 | 信用分固定 100 | 采纳 -5/+5 最小规则并纳入测试 |
+| 21 | 缺管理后台 | 采纳零构建单页 + SPA 兜底 |
+| 22 | 登录鉴权与三角色账号 | 采纳内置 crypto（scrypt + HMAC），驳回新增依赖 |
+| 23 | 图片地址校验误杀本地驱动 | 采纳 `http(s)://` 或 `/uploads/` 双规则 |
+| 24 | 对象存储接入 | 采纳适配层 + 预签名直传，手写 SigV4 |

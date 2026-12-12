@@ -672,7 +672,196 @@ confirmed ──签到成功──▶ checked_in ──(结束后)──▶ comp
 
 ---
 
-## 8. 健康检查
+## 8. 鉴权接口
+
+管理后台使用账号密码登录，拿到令牌后放在 `Authorization: Bearer <token>` 里。
+
+### 8.1 登录
+
+`POST /api/auth/login`
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `account` | string | 是 | 学号/工号（`student_no`），也支持手机号 |
+| `password` | string | 是 | 密码 |
+
+**请求示例**
+
+```json
+{ "account": "ADMIN001", "password": "Zhiyue@2026" }
+```
+
+**响应示例（200）**
+
+```json
+{
+  "code": 200,
+  "message": "登录成功",
+  "data": {
+    "token": "eyJ1aWQiOjIsInJvbGUiOiJjb2xsZWdlX2FkbWluIiwiZXhwIjoxNzY1NTAwMDAwMDAwfQ.7mY...",
+    "user": {
+      "id": 2,
+      "name": "王院务",
+      "studentNo": "ADMIN001",
+      "role": "college_admin",
+      "creditScore": 100,
+      "noShowCount": 0
+    }
+  }
+}
+```
+
+**错误**：400 `请输入账号和密码` / 401 `账号或密码不正确` / 401 `该账号尚未设置密码，请先执行 npm run seed:accounts`
+
+> 令牌为 HMAC-SHA256 签名的自包含字符串，有效期 12 小时；服务端不存会话，改 `AUTH_SECRET` 会让全部令牌失效。
+
+### 8.2 当前用户
+
+`GET /api/auth/me`（需令牌）
+
+**响应示例（200）**
+
+```json
+{
+  "code": 200,
+  "message": "获取当前用户成功",
+  "data": {
+    "id": 2, "name": "王院务", "studentNo": "ADMIN001",
+    "role": "college_admin", "creditScore": 100, "noShowCount": 0,
+    "suspendedUntil": null
+  }
+}
+```
+
+**错误**：401 `未登录或登录已过期，请重新登录`
+
+---
+
+## 9. 管理后台接口
+
+前缀 `/api/admin`，**全部需要令牌**，且角色为 `college_admin` 或 `venue_admin`；
+标注「仅学院管理员」的写操作对 `venue_admin` 返回 403。
+
+| 方法 | 路径 | 说明 | 角色 |
+|---|---|---|---|
+| GET | `/api/admin/overview` | 概览：预约/用户/场地统计 + 今日预约 | 两者 |
+| GET | `/api/admin/reservations` | 预约列表，支持 `status`、`venueId`、`keyword`、`page`、`pageSize` | 两者 |
+| POST | `/api/admin/reservations/:id/cancel` | 管理员取消预约（body: `reason`） | 两者 |
+| GET | `/api/admin/users` | 用户列表（含信用分、停权状态） | 两者 |
+| POST | `/api/admin/users/:id/unsuspend` | 解除停权 | 仅学院管理员 |
+| GET | `/api/admin/venues` | 场地列表（含 `image_url`） | 两者 |
+| POST | `/api/admin/venues` | 新增场地 | 仅学院管理员 |
+| PATCH | `/api/admin/venues/:id` | 改场地（`name`/`location`/`capacity`/`openTime`/`closeTime`/`status`/`imageUrl`） | 仅学院管理员 |
+| GET | `/api/admin/slots` | 时段规则列表 | 两者 |
+| POST | `/api/admin/slots` | 新增时段规则 | 仅学院管理员 |
+| PATCH | `/api/admin/slots/:id` | 启停时段规则（body: `enabled`） | 仅学院管理员 |
+
+**预约列表响应示例（200）**
+
+```json
+{
+  "code": 200,
+  "message": "预约列表获取成功",
+  "data": {
+    "total": 10,
+    "page": 1,
+    "pageSize": 10,
+    "list": [
+      {
+        "id": 4,
+        "reservation_no": "ZYSEED0004",
+        "user_id": 1,
+        "user_name": "张小明",
+        "venue_id": 4,
+        "venue_name": "大学生活动中心会议室",
+        "start_time": "2026-12-08 11:00:00",
+        "end_time": "2026-12-08 12:00:00",
+        "people": 4,
+        "status": "cancelled",
+        "statusText": "已取消",
+        "cancel_reason": "临时有事",
+        "created_at": "2026-12-12 13:52:10"
+      }
+    ]
+  }
+}
+```
+
+**错误**：401 未登录 / 403 `当前角色无权访问该功能` / 400 参数错误 / 404 资源不存在 / 409
+
+---
+
+## 10. 上传接口
+
+### 10.1 上传配置
+
+`GET /api/uploads/config`
+
+```json
+{
+  "code": 200,
+  "message": "上传配置获取成功",
+  "data": {
+    "driver": "local",
+    "maxBytes": 5242880,
+    "allowedTypes": ["image/png", "image/jpeg", "image/webp"],
+    "scenes": ["venue_image", "checkin_photo", "other"]
+  }
+}
+```
+
+### 10.2 上传图片
+
+`POST /api/uploads`（base64 提交，无需登录）
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `filename` | string | 否 | 原始文件名，仅用于推断扩展名 |
+| `contentType` | string | 是 | `image/png` / `image/jpeg` / `image/webp` |
+| `dataBase64` | string | 是 | 图片 base64（不含 `data:` 前缀），≤5MB |
+| `scene` | string | 否 | `venue_image` / `checkin_photo` / `other` |
+
+**响应示例（201，local 驱动）**
+
+```json
+{
+  "code": 201,
+  "message": "上传成功",
+  "data": {
+    "mode": "stored",
+    "key": "202612/1765xxxx-ab12cd.png",
+    "url": "/uploads/202612/1765xxxx-ab12cd.png",
+    "size": 95,
+    "scene": "venue_image"
+  }
+}
+```
+
+**响应示例（201，s3 驱动）** —— 客户端需再 `PUT` 一次到 `uploadUrl`：
+
+```json
+{
+  "code": 201,
+  "message": "上传成功",
+  "data": {
+    "mode": "presigned",
+    "key": "202612/1765xxxx-ab12cd.png",
+    "url": "https://<桶域名>/202612/1765xxxx-ab12cd.png",
+    "uploadUrl": "https://<endpoint>/<bucket>/202612/...?X-Amz-Algorithm=...&X-Amz-Signature=...",
+    "contentType": "image/png",
+    "size": 95,
+    "scene": "venue_image"
+  }
+}
+```
+
+**错误**：400 `缺少图片数据（dataBase64 必填）` / 400 `不支持的图片类型：...` / 400 `图片超过大小限制（5MB）` / 500 `对象存储未配置：...`
+
+> 数据库里**只保存 URL**（`venues.image_url`），不存二进制。
+
+---
+
+## 11. 健康检查
 
 | 接口 | 说明 |
 |---|---|
@@ -682,7 +871,7 @@ confirmed ──签到成功──▶ checked_in ──(结束后)──▶ comp
 
 ---
 
-## 9. 接口总览
+## 12. 接口总览
 
 | # | 方法 | 路径 | 分组 | 权限 |
 |---|---|---|---|---|
@@ -705,3 +894,18 @@ confirmed ──签到成功──▶ checked_in ──(结束后)──▶ comp
 | 17 | POST | `/api/ai/parse-reservation` | AI | 公开 |
 | 18 | POST | `/api/ai/recommend` | AI | 公开 |
 | 19 | GET | `/api/health` | 运维 | 公开 |
+| 20 | POST | `/api/auth/login` | 鉴权 | 公开 |
+| 21 | GET | `/api/auth/me` | 鉴权 | 登录用户 |
+| 22 | GET | `/api/admin/overview` | 管理 | college_admin / venue_admin |
+| 23 | GET | `/api/admin/reservations` | 管理 | college_admin / venue_admin |
+| 24 | POST | `/api/admin/reservations/:id/cancel` | 管理 | college_admin / venue_admin |
+| 25 | GET | `/api/admin/users` | 管理 | college_admin / venue_admin |
+| 26 | POST | `/api/admin/users/:id/unsuspend` | 管理 | college_admin |
+| 27 | GET | `/api/admin/venues` | 管理 | college_admin / venue_admin |
+| 28 | POST | `/api/admin/venues` | 管理 | college_admin |
+| 29 | PATCH | `/api/admin/venues/:id` | 管理 | college_admin |
+| 30 | GET | `/api/admin/slots` | 管理 | college_admin / venue_admin |
+| 31 | POST | `/api/admin/slots` | 管理 | college_admin |
+| 32 | PATCH | `/api/admin/slots/:id` | 管理 | college_admin |
+| 33 | GET | `/api/uploads/config` | 上传 | 公开 |
+| 34 | POST | `/api/uploads` | 上传 | 公开 |

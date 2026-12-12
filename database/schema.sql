@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     student_no VARCHAR(50) UNIQUE,
     name VARCHAR(50) NOT NULL,
     phone VARCHAR(20),
+    password_hash VARCHAR(255) NULL,
     role ENUM('student', 'venue_admin', 'college_admin')
         NOT NULL DEFAULT 'student',
     credit_score INT NOT NULL DEFAULT 100,
@@ -25,6 +26,7 @@ CREATE TABLE IF NOT EXISTS venues (
     name VARCHAR(100) NOT NULL,
     location VARCHAR(255) NOT NULL,
     description TEXT,
+    image_url VARCHAR(500),
     capacity INT NOT NULL DEFAULT 1,
     open_time TIME NOT NULL,
     close_time TIME NOT NULL,
@@ -36,7 +38,24 @@ CREATE TABLE IF NOT EXISTS venues (
     INDEX idx_venue_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 3. 预约表
+-- 3. 时段规则表
+--    管理后台可配置每天可预约的时段，供预约页展示与规则说明。
+CREATE TABLE IF NOT EXISTS time_slot_rules (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    min_duration INT NOT NULL DEFAULT 20,
+    max_duration INT NOT NULL DEFAULT 180,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    note VARCHAR(255),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_slot_enabled (enabled)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. 预约表
 CREATE TABLE IF NOT EXISTS reservations (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     reservation_no VARCHAR(50) NOT NULL UNIQUE,
@@ -67,7 +86,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     INDEX idx_reservation_status_time (status, start_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 4. 签到表
+-- 5. 签到表
 CREATE TABLE IF NOT EXISTS check_ins (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     reservation_id BIGINT NOT NULL UNIQUE,
@@ -81,7 +100,7 @@ CREATE TABLE IF NOT EXISTS check_ins (
     INDEX idx_checkin_time (check_in_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 5. 取消与申诉表
+-- 6. 取消与申诉表
 CREATE TABLE IF NOT EXISTS appeals (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     reservation_id BIGINT NOT NULL,

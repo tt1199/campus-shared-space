@@ -7,7 +7,7 @@
 
 ## 一、总体结构
 
-5 张表，围绕"谁（users）在哪个空间（venues）的什么时段（reservations）做了什么（check_ins / appeals）"建模。
+5 张核心业务表 + 1 张配置表，围绕"谁（users）在哪个空间（venues）的什么时段（reservations）做了什么（check_ins / appeals）"建模，`time_slot_rules` 存放后台可配置的时段规则。
 
 ```text
 ┌─────────┐         ┌──────────────┐         ┌─────────┐
@@ -51,7 +51,8 @@
 | `openid` | VARCHAR(100) | 是 | NULL | UNIQUE | 微信 openid，预留给登录，当前未使用 |
 | `student_no` | VARCHAR(50) | 是 | NULL | UNIQUE | 学号/工号，课程演示用 `TEST001`、`ADMIN001` |
 | `name` | VARCHAR(50) | 否 | — | | 姓名 |
-| `phone` | VARCHAR(20) | 是 | NULL | | 手机号 |
+| `phone` | VARCHAR(20) | 是 | NULL | | 手机号，也作为登录账号的备用匹配字段 |
+| `password_hash` | VARCHAR(255) | 是 | NULL | | 登录密码哈希，格式 `scrypt$salt$hash`；NULL 表示未设密码（只能小程序侧使用） |
 | `role` | ENUM | 否 | `student` | | 角色，见取值说明 |
 | `credit_score` | INT | 否 | 100 | | 信用分，满分 100；爽约 -5（下限 0），爽约申诉通过 +5（上限 100） |
 | `no_show_count` | INT | 否 | 0 | | 累计爽约次数（每次爽约 +1，申诉通过 -1） |
@@ -67,6 +68,7 @@
 | `name` | VARCHAR(100) | 否 | — | | 场地名称 |
 | `location` | VARCHAR(255) | 否 | — | | 位置描述 |
 | `description` | TEXT | 是 | NULL | | 场地介绍，AI 推荐时会作为候选字段 |
+| `image_url` | VARCHAR(500) | 是 | NULL | | 场地图片 URL（对象存储或 `/uploads/...`），**不存二进制** |
 | `capacity` | INT | 否 | 1 | | 最大容纳人数，预约时用于人数上限校验 |
 | `open_time` | TIME | 否 | — | | 开放时间（如 `08:00:00`） |
 | `close_time` | TIME | 否 | — | | 关闭时间（如 `22:00:00`） |
@@ -116,6 +118,25 @@
 
 ---
 
+### 2.6 `time_slot_rules` 时段规则表
+
+| 字段 | 类型 | 允许空 | 默认 | 键 | 说明 |
+|---|---|---|---|---|---|
+| `id` | BIGINT | 否 | 自增 | PK | 规则 ID |
+| `name` | VARCHAR(50) | 否 | — | | 规则名称，如"上午时段" |
+| `start_time` | TIME | 否 | — | | 时段开始 |
+| `end_time` | TIME | 否 | — | | 时段结束 |
+| `min_duration` | INT | 否 | 20 | | 该时段内最短可约分钟数 |
+| `max_duration` | INT | 否 | 180 | | 该时段内最长可约分钟数 |
+| `enabled` | TINYINT(1) | 否 | 1 | MUL | 是否启用 |
+| `note` | VARCHAR(255) | 是 | NULL | | 说明 |
+| `created_at` / `updated_at` | DATETIME | 否 | CURRENT_TIMESTAMP | | 时间戳 |
+
+> 默认 5 条：早间 08:00–10:00、上午 10:00–12:00、午间 12:00–14:00、下午 14:00–18:00、晚间 18:00–21:00。
+> **当前定位**：管理端可配置与展示，预约创建的强制校验仍以 `20 分钟粒度 / 180 分钟上限 / 15 分钟间隔 / 场地开放时间`为准（见 README 已知限制 6）。
+
+---
+
 ## 三、索引设计
 
 实际索引（`information_schema.STATISTICS` 查询结果）：
@@ -139,6 +160,8 @@
 | appeals | `idx_appeal_user` | 普通 | `user_id` | 查某用户的申诉 |
 | appeals | `idx_appeal_status` | 普通 | `status` | 管理员查 `pending` |
 | appeals | `fk_appeal_reservation` | 普通 | `reservation_id` | 外键自动索引，也用于关联查询 |
+| time_slot_rules | PRIMARY | 聚簇 | `id` | 主键 |
+| time_slot_rules | `idx_slot_enabled` | 普通 | `enabled` | 后台筛选启用中的规则 |
 
 ### 为什么冲突检测不建唯一索引？
 
@@ -289,9 +312,11 @@ ORDER BY date ASC;
 
 | 项 | 现状 |
 |---|---|
-| 测试账号 | `id=1` 学生（TEST001）、`id=2` 学院管理员（ADMIN001）、`id=3` 申诉测试学生 |
+| **6 张表** | users / venues / time_slot_rules / reservations / check_ins / appeals |
+| 测试账号 | `TEST001` 学生、`VENUE001` 场地管理员、`ADMIN001` 学院管理员（密码 `Zhiyue@2026`，由 `npm run seed` 写入） |
 | 场地 | 5 个，均 `available`，开放时间 08:00–20:00/21:00/22:00 |
-| 预约 | 8 条（含 `cancelled`、`no_show`、`checked_in` 各状态，便于演示） |
+| 预约 | 10 条（含 `confirmed`、`checked_in`、`cancelled`、`no_show` 各状态，便于演示） |
+| 时段规则 | 5 条（08:00–21:00 分段，可在后台启停） |
 | 人数已落库 | `reservations.people` 由创建预约接口写入；早期数据为 NULL，页面显示 `-` |
 | 信用分会自动变化 | 爽约由 `noShowService` 扣 5 分（下限 0），爽约申诉通过回补 5 分（上限 100） |
 | `completed` 不自动流转 | 预约结束后不会自动置为 `completed`，需定时任务或签到后置位 |

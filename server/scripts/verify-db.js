@@ -51,21 +51,43 @@ async function main() {
          (SELECT COUNT(*) FROM check_ins)    AS checkIns,
          (SELECT COUNT(*) FROM appeals)      AS appeals`
     );
-    const [cols] = await conn.query(
-      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'reservations' AND COLUMN_NAME = 'people'`,
+
+    // 必须存在的关键列/表（后加的字段都靠迁移或 schema.sql 提供）
+    const requiredColumns = [
+      ['reservations', 'people'],
+      ['users', 'password_hash'],
+      ['venues', 'image_url']
+    ];
+
+    const missing = [];
+
+    for (const [table, column] of requiredColumns) {
+      const [cols] = await conn.query(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [TEMP_DB, table, column]
+      );
+
+      if (cols.length !== 1) missing.push(`${table}.${column}`);
+    }
+
+    const [slotTable] = await conn.query(
+      `SELECT 1 FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'time_slot_rules'`,
       [TEMP_DB]
     );
 
     console.log(`[ok]   表数量：${tables.length}`);
     console.log(`[ok]   演示数据：${JSON.stringify(counts[0])}`);
-    console.log(`[${cols.length === 1 ? 'ok' : 'FAIL'}]   reservations.people 列${cols.length === 1 ? '存在' : '缺失'}`);
+    console.log(`[${missing.length === 0 ? 'ok' : 'FAIL'}]   关键列${missing.length ? '缺失：' + missing.join(', ') : '齐全（people / password_hash / image_url）'}`);
+    console.log(`[${slotTable.length === 1 ? 'ok' : 'FAIL'}]   time_slot_rules 表${slotTable.length === 1 ? '存在' : '缺失'}`);
 
-    if (tables.length !== 5 || cols.length !== 1 || Number(counts[0].reservations) === 0) {
+    if (tables.length !== 6 || missing.length > 0 || slotTable.length !== 1 ||
+        Number(counts[0].reservations) === 0) {
       process.exitCode = 1;
       console.log('验证未通过');
     } else {
-      console.log('验证通过：schema.sql + seed.sql 可从零建库');
+      console.log('验证通过：schema.sql + seed.sql 可从零建库（6 张表）');
     }
   } finally {
     await conn.query(`DROP DATABASE IF EXISTS \`${TEMP_DB}\``);

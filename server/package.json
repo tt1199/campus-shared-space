@@ -5,9 +5,12 @@
   "main": "index.js",
   "scripts": {
     "test": "node test/api-smoke.js",
+    "test:admin": "node test/admin-smoke.js",
     "start": "node src/app.js",
     "migrate": "node scripts/migrate.js",
-    "verify:db": "node scripts/verify-db.js"
+    "seed": "node scripts/seed.js",
+    "verify:db": "node scripts/verify-db.js",
+    "storage:check": "node scripts/storage-check.js"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,31 @@
+[Unit]
+Description=Zhiyue campus space reservation API
+Documentation=https://github.com/tt1199/campus-shared-space
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+# 按实际部署路径修改
+WorkingDirectory=/opt/zhiyue/server
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/node src/app.js
+Restart=always
+RestartSec=3
+# 日志进 journald：journalctl -u zhiyue-api -f
+StandardOutput=journal
+StandardError=journal
+
+# 以非 root 用户运行
+User=zhiyue
+Group=zhiyue
+
+# 基础加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/zhiyue/server/uploads /opt/zhiyue/server/logs
+
+[Install]
+WantedBy=multi-user.target

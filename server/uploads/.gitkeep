@@ -1,0 +1,2 @@
+# 本地存储驱动的上传目录（STORAGE_DRIVER=local 时使用）
+# 生产环境建议改用对象存储（STORAGE_DRIVER=s3），此目录仅作开发/演示。

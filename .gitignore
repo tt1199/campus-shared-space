@@ -70,6 +70,11 @@ web_modules/
 .env.*
 !.env.example
 
+# 本地存储驱动的上传文件与运行日志
+server/uploads/*
+!server/uploads/.gitkeep
+server/logs/
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
