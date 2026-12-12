@@ -617,6 +617,8 @@
 
       render();
     } catch (error) {
+      // 令牌失效或接口不可用时回到登录页，同时留下可排查的日志
+      console.error('恢复登录态失败：', error && error.message ? error.message : error);
       logout();
     }
   })();
