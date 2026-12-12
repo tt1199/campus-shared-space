@@ -865,8 +865,9 @@ confirmed ──签到成功──▶ checked_in ──(结束后)──▶ comp
 
 | 接口 | 说明 |
 |---|---|
-| `GET /` | 返回 `{"code":200,"message":"智约校园共享空间预约平台后端运行成功"}` |
-| `GET /api/health` | 返回 `{"code":200,"message":"后端和数据库连接正常","database":1}`；数据库不通时 500 |
+| `GET /` | **管理后台单页入口**（返回 `admin/index.html`，SPA 兜底） |
+| `GET /api/info` | 返回 `{"code":200,"message":"智约校园共享空间预约平台后端运行成功"}` |
+| `GET /api/health` | 返回 `{"code":200,"message":"后端和数据库连接正常","database":1,"storageDriver":"local","nodeEnv":"production"}`；数据库不通时 500 |
 | `GET /api/unknown` | 404 `{"code":404,"message":"接口不存在：GET /api/unknown"}` |
 
 ---
@@ -909,3 +910,4 @@ confirmed ──签到成功──▶ checked_in ──(结束后)──▶ comp
 | 32 | PATCH | `/api/admin/slots/:id` | 管理 | college_admin |
 | 33 | GET | `/api/uploads/config` | 上传 | 公开 |
 | 34 | POST | `/api/uploads` | 上传 | 公开 |
+| 35 | GET | `/api/info` | 运维 | 公开 |
