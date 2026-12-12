@@ -169,6 +169,11 @@ async function login(account) {
   check('管理端待审申诉', 200, r.status);
 
   // ---------- SPA 兜底 ----------
+  r = await api('GET', '/');
+  check('根路径返回管理后台 -> 200', 200, r.status);
+  check('根路径是 HTML', true, r.contentType.includes('text/html'));
+  check('根路径未被接口占用', true, r.text.includes('id="app"'));
+
   r = await api('GET', '/reservations');
   check('子路由刷新返回页面 -> 200', 200, r.status);
   check('子路由返回 HTML', true, r.contentType.includes('text/html'));

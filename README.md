@@ -116,7 +116,7 @@
 │   │       ├── datetime.js       # Date → "YYYY-MM-DD HH:mm:ss"
 │   │       └── auth.js           # scrypt 密码哈希、HMAC 令牌
 │   ├── scripts/                  # migrate / seed / verify-db / storage-check
-│   ├── test/                     # api-smoke（60 条）、admin-smoke（44 条）
+│   ├── test/                     # api-smoke（60 条）、admin-smoke（47 条）
 │   ├── uploads/                  # local 驱动的上传目录（仅本地/演示）
 │   ├── .env.example              # 环境变量样例（真实 .env 不入库）
 │   └── package.json
@@ -285,7 +285,7 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 
 - 接口文档：[`docs/api.md`](docs/api.md)（预约、查询、签到、取消、统计、用户信用、申诉、AI，含参数、真实响应示例、错误码表）
 - 数据库设计：[`docs/database.md`](docs/database.md)（表结构、索引、字段取值、设计取舍）
-- AI 使用日志：[`docs/ai-log.md`](docs/ai-log.md)（24 条，含任务、提示词要点、采纳/驳回、发现的问题）
+- AI 使用日志：[`docs/ai-log.md`](docs/ai-log.md)（25 条，含任务、提示词要点、采纳/驳回、发现的问题）
 - **部署文档**：[`docs/deploy.md`](docs/deploy.md)（从空服务器到可访问，含环境变量清单与常见问题）
 - **上线记录单**：[`docs/go-live-checklist.md`](docs/go-live-checklist.md)（六段逐项勾选、截图位、演示账号与待办）
 
@@ -305,12 +305,12 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 ```bash
 cd server
 npm test              # 60 条：学生端业务规则
-npm run test:admin    # 44 条：登录鉴权、管理接口、上传、SPA 兜底
+npm run test:admin    # 47 条：登录鉴权、管理接口、上传、SPA 兜底
 npm run verify:db     # 临时库从零执行 schema.sql + seed.sql
 npm run storage:check # 对象存储上传/下载自检
 ```
 
-输出末尾应看到 `===== 汇总：通过 60，失败 0 =====` 与 `===== 汇总：通过 44，失败 0 =====`。测试会把 `userId=1`、`3` 的停权状态与信用分恢复为初始值。
+输出末尾应看到 `===== 汇总：通过 60，失败 0 =====` 与 `===== 汇总：通过 47，失败 0 =====`。测试会把 `userId=1`、`3` 的停权状态与信用分恢复为初始值。
 
 前端类型检查（可选，需临时安装 typescript）：
 

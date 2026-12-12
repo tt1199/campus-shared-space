@@ -19,7 +19,7 @@
 
 > **本地已验证的工程件**（这些不是"待办"，是已经能跑的东西）：
 > `admin/` 管理后台（6 个页面、history 路由、SPA 兜底）、`deploy/nginx.conf`、`deploy/ecosystem.config.js`、`deploy/zhiyue-api.service`、`deploy/deploy.sh`、登录鉴权（学生/场地管理员/学院管理员三角色）、对象存储适配层（local 已验证 / s3 预签名）、初始化数据（5 场地 + 5 时段规则 + 10 历史预约）。
-> 回归结果：`npm test` 60 条 + `npm run test:admin` 44 条，**共 104 条断言全部通过**。
+> 回归结果：`npm test` 60 条 + `npm run test:admin` 47 条，**共 107 条断言全部通过**。
 
 ### 演示账号（评审期间不得修改密码）
 
@@ -165,7 +165,7 @@ PASS  子路由返回 HTML          期望=true 实际=true
 PASS  返回的是管理后台入口      期望=true 实际=true
 PASS  静态样式可访问            期望=200 实际=200
 PASS  接口 404 仍是 JSON        期望=true 实际=true
-===== 汇总：通过 44，失败 0 =====
+===== 汇总：通过 47，失败 0 =====
 ```
 
 **上云后验证命令与期望输出**：

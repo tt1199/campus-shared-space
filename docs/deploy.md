@@ -258,12 +258,12 @@ STOKEN=$(curl -s -X POST http://$IP/api/auth/login -H "Content-Type: application
 curl -s -o /dev/null -w "%{http_code}\n" http://$IP/api/admin/overview -H "Authorization: Bearer $STOKEN"
 ```
 
-本机回归测试（全部 104 条断言）：
+本机回归测试（全部 107 条断言）：
 
 ```bash
 cd /opt/zhiyue/server
 npm test          # 60 条：学生端业务规则
-npm run test:admin # 44 条：鉴权、管理接口、上传、SPA 兜底
+npm run test:admin # 47 条：鉴权、管理接口、上传、SPA 兜底
 ```
 
 ---

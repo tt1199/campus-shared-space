@@ -317,7 +317,7 @@ index.ts(318,64):  error TS2339: Property 'message' does not exist on type 'stri
 
 **发现的问题**：项目此前完全没有身份体系，管理端接口靠 `?adminId=` 裸传，任何人改成 `adminId=2` 就是管理员；`/api/statistics/*` 与 `/api/appeals/pending` 都有这个问题。
 **修复**：`users.password_hash` 列 + `scripts/seed.js` 写入演示账号；`/api/auth/login`、`/api/auth/me`；`middleware/auth.js` 的 `requireAuth` 与 `requireRole`；`/api/admin/*` 全部要求 Bearer 令牌并按角色放行。旧的 `?adminId=` 接口保留以兼容，文档中标注为课程阶段的过渡方案。
-**复核**：44 条断言覆盖"密码错误 401""无令牌 401""学生访问管理接口 403""场地管理员建场地 403""管理员全通过"。
+**复核**：47 条断言覆盖"密码错误 401""无令牌 401""学生访问管理接口 403""场地管理员建场地 403""管理员全通过"。
 
 ---
 
@@ -349,6 +349,20 @@ index.ts(318,64):  error TS2339: Property 'message' does not exist on type 'stri
 
 ---
 
+### 25. 管理后台首页打不开：根路径被接口占用了 【本轮实测】
+
+**任务**：上线前手工点一遍管理后台。
+
+**提示词要点**：让 AI 说明 Express 路由与静态资源的匹配顺序，以及 `app.get('/')` 为什么会"抢走"静态首页。
+
+**采纳情况**：采纳"把接口说明挪到 `/api/info`，根路径交给静态资源与 SPA 兜底"；**驳回**"在 `/` 上加判断、按 Accept 头分流转发"——用内容协商区分页面和接口过于隐晦，后续维护者容易再踩。
+
+**发现的问题**：`app.js` 早期有个 `app.get('/')` 返回接口说明 JSON，它注册在静态资源之前，导致访问 `http://<IP>/` 看到的是 `{"code":200,"message":"智约校园共享空间预约平台后端运行成功"}`，**管理后台首页根本打不开**。更麻烦的是自动化测试只断言了 `/reservations` 返回 HTML，没断言 `/`，所以 44 条断言全绿也没发现。
+**修复**：删除根路由，接口说明改到 `GET /api/info`；`admin-smoke.js` 增加 3 条断言（根路径 200 / 返回 HTML / 含 `id="app"`），总数变 47。
+**结论**：静态托管与接口共存时，`/` 必须留给页面；测试要覆盖"用户第一眼看到的那个 URL"。
+
+---
+
 ## 五、条目汇总
 | # | 任务 | 结论 |
 |---|---|---|
@@ -376,3 +390,4 @@ index.ts(318,64):  error TS2339: Property 'message' does not exist on type 'stri
 | 22 | 登录鉴权与三角色账号 | 采纳内置 crypto（scrypt + HMAC），驳回新增依赖 |
 | 23 | 图片地址校验误杀本地驱动 | 采纳 `http(s)://` 或 `/uploads/` 双规则 |
 | 24 | 对象存储接入 | 采纳适配层 + 预签名直传，手写 SigV4 |
+| 25 | 根路径被接口占用，后台首页打不开 | 接口挪到 `/api/info`，补 3 条断言 |
