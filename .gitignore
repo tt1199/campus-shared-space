@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local database backup - never commit
+/zhiyue_backup_20261214.sql
