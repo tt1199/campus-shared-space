@@ -2,7 +2,7 @@
 
 > 适用：Ubuntu 22.04 / 24.04（Debian 12 亦可，命令基本一致）
 > 目标：一台公网服务器上跑通 **MySQL + Node 后端 + Nginx 托管管理后台**，管理后台与 `/api` 同域。
-> 本次范围：**不做域名与 HTTPS**（作业三未要求）。若后续要加，见文末附录 A，配置已预留在 `deploy/nginx.conf`。
+> 本次范围：**不申请备案域名与自有证书**。云端部署使用 Render 提供的 HTTPS 域名（见附录 B）；自建服务器方案见正文，若后续要加自有域名，见文末附录 A，配置已预留在 `deploy/nginx.conf`。
 
 ---
 
@@ -107,6 +107,8 @@ nano .env
 | `DB_USER` | 是 | `zhiyue` | 建议专用账号，不要用 root |
 | `DB_PASSWORD` | 是 | `<数据库密码>` | 不提交仓库 |
 | `DB_NAME` | 是 | `zhiyue` | |
+| `DB_SSL` | 否 | `false` / `true` | 云数据库（如 TiDB Cloud）需 `true` |
+| `DB_SSL_CA` | 否 | `certs/isrgrootx1.pem` | CA 证书路径，相对于 `server/` |
 | `DEEPSEEK_API_KEY` | AI 功能必填 | `<DeepSeek 密钥>` | 缺失时 `/api/ai/*` 返回 500 |
 | `DEEPSEEK_BASE_URL` | 否 | `https://api.deepseek.com` | |
 | `STORAGE_DRIVER` | 是 | `local` 或 `s3` | 本地目录 / 对象存储 |
@@ -322,7 +324,7 @@ GET 状态：200
 
 ## 10. 小程序端（体验版）
 
-> 体验版上传需要**你自己**在微信开发者工具里用项目 AppID 操作，我无法代做。步骤：
+> 体验版上传需在微信开发者工具中使用项目 AppID 操作。步骤：
 
 1. 修改 `miniprogram/utils/config.ts` 的 `API_BASE`：
    - 若还没有域名：只能**真机调试**（手机与电脑同一局域网，填 `http://<电脑局域网IP>:3000`，并在开发者工具勾选"不校验合法域名"）。
@@ -420,3 +422,145 @@ certbot renew --dry-run            # 演练续期
 
 然后取消 `deploy/nginx.conf` 末尾 443 段的注释，填证书路径，`nginx -t && systemctl reload nginx`。
 小程序后台把 `https://your-domain.example.com` 加入 request 合法域名，`API_BASE` 改成该域名。
+
+---
+
+## 附录 B：Render + TiDB Cloud 云端部署记录（2026-12-19）
+
+### B.1 云端部署架构
+
+本项目采用 Render + TiDB Cloud Starter 的云端部署方案。
+
+- 代码托管：GitHub
+- 代码仓库：https://github.com/tt1199/campus-shared-space
+- 部署平台：Render
+- 运行环境：Node.js 24
+- 后端框架：Express 5
+- 数据库：TiDB Cloud Starter
+- 数据库兼容协议：MySQL
+- 数据库名称：zhiyue
+- 区域：Render Singapore、TiDB AWS Tokyo
+
+### B.2 Render 后端部署配置
+
+- 服务名称：zhiyue
+- 服务类型：Node Web Service
+- 部署分支：main
+- 根目录：server
+- 构建命令：npm install
+- 启动命令：npm start
+- 健康检查路径：/api/health
+- 服务计划：Free
+- 自动部署：On Commit
+
+Render 环境变量（值不写入仓库）：
+
+| 变量 | 说明 |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | 由 Render 注入 |
+| `DB_HOST` / `DB_PORT` | TiDB Cloud 连接地址与 4000 端口 |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | TiDB 账号、密码、`zhiyue` |
+| `DB_SSL` | `true`（TiDB Cloud 要求 TLS） |
+| `DB_SSL_CA` | `certs/isrgrootx1.pem`（仓库内已附） |
+| `AUTH_SECRET` | 登录令牌签名密钥（随机长字符串） |
+| `DEEPSEEK_API_KEY` | DeepSeek 密钥 |
+| `STORAGE_DRIVER` | `local`（对象存储尚未接入） |
+
+从零复现步骤：
+
+1. Fork / 推送仓库到 GitHub；
+2. Render → New → Web Service → 连接仓库，选择分支 `main`，Root Directory 填 `server`；
+3. Build Command 填 `npm install`，Start Command 填 `npm start`，Health Check Path 填 `/api/health`；
+4. 在 Environment 中按上表填写环境变量；
+5. 在 TiDB Cloud 创建集群，导入 `database/schema.sql` 与 `database/seed.sql`（或运行 `npm run seed`）；
+6. 部署完成后访问 `https://<服务名>.onrender.com/api/health` 验证。
+
+部署地址：
+
+https://zhiyue-tazg.onrender.com
+
+健康检查地址：
+
+https://zhiyue-tazg.onrender.com/api/health
+
+管理后台地址（同域由 Express 托管，SPA 兜底）：
+
+https://zhiyue-tazg.onrender.com/
+
+### B.3 数据库迁移记录
+
+云端数据库采用 TiDB Cloud Starter。
+
+迁移采用仅导出数据的方式，避免覆盖已有云端结构。
+
+迁移完成后核对六张业务表（迁移时）：
+
+| 数据表 | 记录数 |
+|---|---:|
+| users | 4 |
+| venues | 5 |
+| time_slot_rules | 5 |
+| reservations | 10 |
+| check_ins | 1 |
+| appeals | 2 |
+| 合计 | 27 |
+
+后续测试新增 1 条预约，复核时为 11 条（见 `docs/go-live-checklist.md` 初始化数据一节）。
+
+五项外键孤立记录检查均为 0。
+
+数据库连接启用了 TLS，并验证证书。
+
+### B.4 云端运行验证
+
+Render 最新部署提交：
+
+0dbd7ba
+
+部署状态：Deployed
+
+健康检查返回 HTTP 200。
+
+数据库连接检查结果：database = 1。
+
+运行环境：production。
+
+2026-12-19 线上复核结果：
+
+| 检查项 | 结果 |
+|---|---|
+| `GET /api/health` | 200，`database=1`，`storageDriver=local`，`nodeEnv=production` |
+| `GET /` | 200，返回管理后台页面（含 `id="app"`） |
+| `GET /reservations` | 200，子路由刷新不 404 |
+| `POST /api/auth/login`（ADMIN001） | 200，角色 `college_admin` |
+| `GET /api/admin/overview` | 200，预约 11 条、场地 5 个、学生 2 人 |
+
+截图见 `docs/screenshots/`：`render-live.png`、`render-deploy.png`、`cloud-health.png`、`tidb-active.png`、`tidb-data.png`、`github.png`、`api-config.png`、`miniprogram-home.png`。
+
+### B.5 小程序配置
+
+小程序 API 地址：
+
+https://zhiyue-tazg.onrender.com
+
+测试用户编号：1。
+
+开发工具中已完成 API 地址修改，首页能够正常编译和显示。
+
+### B.6 部署限制与待完善事项
+
+1. Render Free 服务可能休眠，首次访问可能出现冷启动延迟。
+2. 当前文件存储驱动仍为 local，尚未完成云端对象存储验证。
+3. 微信登录尚未正式接入，当前使用固定测试用户。
+4. 小程序尚未完成微信体验版发布。
+5. 尚未购买正式业务域名及配置正式发布所需的合法域名。
+6. 定时爽约任务在 Render Free 休眠期间不能保证持续执行。
+
+以上未完成事项不计入已完成的云端部署功能。
+
+### B.7 部署结论
+
+项目已完成 GitHub 代码托管、Render 后端部署、TiDB Cloud 数据迁移及后端数据库连接验证。
+
+当前具备云端后端运行基础，但尚未达到完整正式上线条件。后续需继续完善对象存储、微信身份认证、业务规则执行及正式发布配置。

@@ -1,245 +1,203 @@
 # 智约 · 上线记录单（作业三）
 
-> 用途：逐项记录部署与验收证据，评审可照此复现。
-> 填写规则：每项勾选后附一句证据（命令输出摘要或截图文件名）。
-> 状态标记：`[x]` 已完成并验证　`[ ]` 待执行　`[N/A]` 本次不做（需写明原因与影响）
+> 记录日期：2026-12-19
+> 线上地址：<https://zhiyue-tazg.onrender.com/>
+> 仓库：<https://github.com/tt1199/campus-shared-space>（分支 `main`）
+> 部署方式：GitHub → Render（Node Web Service）→ TiDB Cloud（MySQL 兼容）
+> 状态标记：`[x]` 已完成并验证　`[ ]` 未完成　`[N/A]` 不适用
 
 ---
 
-## 0. 总览
+## 0. 六项任务总览
 
-| # | 项目 | 状态 | 证据位置 |
+| # | 任务 | 状态 | 证据 |
 |---|---|---|---|
-| 1 | 小程序体验版上传与扫码 | `[ ]` 待执行（需你的 AppID） | 第 1 段 |
-| 2 | 域名与 HTTPS 证书 | `[N/A]` 本次不做 | 第 2 段 |
-| 3 | 后端部署到云服务器 | `[ ]` 待执行（需云主机） | 第 3 段 |
-| 4 | 云数据库 MySQL | `[ ]` 待执行（需云数据库/云主机） | 第 4 段 |
-| 5 | 管理后台 + Nginx + 反代 | `[x]` 本地已验证，待上云 | 第 5 段 |
-| 6 | 对象存储 | `[ ]` 待你配置桶（代码与自检脚本已就绪） | 第 6 段 |
+| 1 | 小程序体验版上传、扫码 | 部分完成：接口已指向线上、开发者工具显示正常；体验版未发布 | `miniprogram-home.png`、`api-config.png` |
+| 2 | 域名与证书 | 使用 Render 提供的 HTTPS 域名，证书由平台托管；未备案自有域名 | `render-live.png`、`admin-health.png` |
+| 3 | 后端服务（云） | 已完成：Render Web Service，健康检查 200 | `render-live.png`、`render-deploy.png`、`cloud-health.png` |
+| 4 | 云数据库 MySQL | 已完成：TiDB Cloud Starter，6 张表，TLS 连接 | `tidb-active.png`、`tidb-data.png` |
+| 5 | 管理后台 | 已完成：与后端同域，子路由刷新不 404 | `admin-login.png`、`admin-subroute.png` |
+| 6 | 对象存储 | 未完成：当前 `STORAGE_DRIVER=local` | `cloud-health.png`（`storageDriver:"local"`） |
 
-> **本地已验证的工程件**（这些不是"待办"，是已经能跑的东西）：
-> `admin/` 管理后台（6 个页面、history 路由、SPA 兜底）、`deploy/nginx.conf`、`deploy/ecosystem.config.js`、`deploy/zhiyue-api.service`、`deploy/deploy.sh`、登录鉴权（学生/场地管理员/学院管理员三角色）、对象存储适配层（local 已验证 / s3 预签名）、初始化数据（5 场地 + 5 时段规则 + 10 历史预约）。
-> 回归结果：`npm test` 60 条 + `npm run test:admin` 47 条，**共 107 条断言全部通过**。
+---
 
-### 演示账号（评审期间不得修改密码）
+## 演示账号（评审期间不得修改密码）
 
-| 角色 | 账号 | 密码 | 能做什么 |
+| 角色 | 账号 | 密码 | 权限 |
 |---|---|---|---|
-| 学生 | `TEST001` | `Zhiyue@2026` | 小程序端预约、签到、取消、申诉、看信用分 |
-| 场地管理员 | `VENUE001` | `Zhiyue@2026` | 管理后台查看预约/场地（不能增删场地、不能审核申诉） |
-| 学院管理员 | `ADMIN001` | `Zhiyue@2026` | 管理后台全部功能：统计、预约取消、场地增改、申诉审核、解除停权、时段规则 |
+| 学生 | `TEST001` | `Zhiyue@2026` | 小程序端：预约、签到、取消、申诉、信用分 |
+| 场地管理员 | `VENUE001` | `Zhiyue@2026` | 管理后台只读：预约列表、场地列表 |
+| 学院管理员 | `ADMIN001` | `Zhiyue@2026` | 管理后台全部功能：统计、取消预约、场地增改、申诉审核、解除停权、时段规则 |
 
-密码由 `npm run seed` 统一设置（`DEMO_PASSWORD` 可覆盖）。若已改过库，重跑 `npm run seed` 可恢复为文档值。
+管理后台登录入口：<https://zhiyue-tazg.onrender.com/>（账号为上面的学号/工号）。
+密码由 `npm run seed` 统一写入（`DEMO_PASSWORD` 可覆盖）。
+
+---
+
+## 初始化数据
+
+| 数据表 | 迁移时记录数 | 线上复核 |
+|---|---:|---:|
+| users | 4 | 4 |
+| venues | 5 | 5 |
+| time_slot_rules | 5 | 5 |
+| reservations | 10 | 11 |
+| check_ins | 1 | 1 |
+| appeals | 2 | 2 |
+| 合计 | 27 | 28 |
+
+- [x] 场地 ≥ 3 个（实际 5 个）
+- [x] 时段规则 5 条（08:00–21:00 分段）
+- [x] 历史预约 ≥ 10 条（迁移时 10 条，复核时 11 条）
+- [x] 外键孤立记录检查为 0
+
+数据来源：`database/schema.sql`（6 张表）、`database/seed.sql` 与 `server/scripts/seed.js`。
+线上复核入口：<https://zhiyue-tazg.onrender.com/api/admin/overview>（需管理员令牌）。
 
 ---
 
 ## 1. 微信小程序：体验版
 
-- [ ] `miniprogram/utils/config.ts` 的 `API_BASE` 已改为可访问地址
-- [ ] 开发者工具「上传」成功，版本号 `1.0.0`
-- [ ] 微信公众平台已设为体验版
-- [ ] 体验成员已添加非本组成员
-- [ ] 非本组成员扫码可打开并完成一次预约
+- [x] `miniprogram/utils/config.ts` 的 `API_BASE` 已改为 `https://zhiyue-tazg.onrender.com`
+- [x] 开发者工具中首页可正常编译与显示
+- [ ] 上传版本 `1.0.0` 成功
+- [ ] 微信公众平台设置为体验版
+- [ ] 添加非本组成员为体验成员
+- [ ] 非本组成员扫码打开并完成一次预约
 
-**执行步骤**（需你在自己的微信开发者工具里操作）：
+**截图**：
 
-```text
-1. 打开 微信开发者工具 → 导入 低保真原型/ → 确认 AppID 是你自己的
-2. 修改 miniprogram/utils/config.ts:
-      export const API_BASE = 'http://<你的服务器IP>'      // 有域名则 https://<域名>
-3. 工具栏「上传」→ 版本号 1.0.0 → 备注「作业三 体验版」
-4. 微信公众平台 → 管理 → 版本管理 → 选为体验版
-5. 成员管理 → 体验成员 → 添加非本组同学
-6. 生成体验版二维码 → 截图保存
-```
+- `docs/screenshots/api-config.png`：`config.ts` 中 `API_BASE` 改为线上地址
+- `docs/screenshots/miniprogram-home.png`：开发者工具中小程序首页显示正常
 
-**证据（截图位）**：
-
-- [ ] 截图 1：开发者工具上传成功提示 → `docs/screenshots/01-upload-success.png`
-- [ ] 截图 2：体验版二维码 → `docs/screenshots/02-trial-qr.png`
-- [ ] 截图 3：非本组成员手机打开首页 → `docs/screenshots/03-trial-open.png`
-
-**已知限制**：无域名时，体验版会因"合法域名"校验打不开（见第 2 段）。此时只能用真机调试（局域网 IP + 勾选"不校验合法域名"）替代，这一条会被扣分，原因是域名未做。
+**说明**：体验版要求 `request` 合法域名，需在微信公众平台配置 `https://zhiyue-tazg.onrender.com` 后才能上传体验版；当前尚未配置，故体验版与二维码未生成。
 
 ---
 
 ## 2. 域名与证书
 
-- [N/A] 本次不做（按你的要求）
+- [x] 使用 HTTPS 访问：`https://zhiyue-tazg.onrender.com`
+- [x] 证书由 Render 平台签发与托管，HTTPS 可正常访问
+- [x] 健康检查 HTTPS 返回 200
+- [ ] 备案自有域名（未申请）
+- [ ] 微信公众平台配置 request 合法域名（未配置）
 
-**原因**：域名需实名并在国内服务器完成 ICP 备案，周期通常 1–3 周，超出作业时间窗。
-**影响**：
+**截图**：
 
-1. 小程序**体验版无法通过扫码打开**（体验版强制 HTTPS 合法域名），只能用开发者工具/真机调试演示。
-2. 管理后台只能以 `http://<IP>` 访问，浏览器地址栏会显示"不安全"。
+- `docs/screenshots/render-live.png`：Render 服务地址 `https://zhiyue-tazg.onrender.com`
+- `docs/screenshots/admin-health.png`：HTTPS 健康检查返回 200
 
-**后续要补时**（配置已预留在 `deploy/nginx.conf` 末尾注释）：
-
-- [ ] 域名 A 记录指向服务器
-- [ ] `certbot --nginx -d <域名>` 签发证书
-- [ ] `certbot renew --dry-run` 演练续期通过
-- [ ] 小程序后台配置 request 合法域名
-- [ ] 截图：证书详情、到期时间、小程序后台白名单
-
-**截图位**：`docs/screenshots/10-cert.png`、`docs/screenshots/11-domain-whitelist.png`
+**说明**：本次未购买备案域名；云端访问使用 Render 提供的 HTTPS 域名，证书无需自行维护。自有域名与证书的后续步骤见 `docs/deploy.md` 附录 A。
 
 ---
 
-## 3. 后端服务（云服务器）
+## 3. 后端服务（Render）
 
-- [ ] 云主机开通（Ubuntu 22.04，2C2G 起）
-- [ ] 安全组放行 22 / 80，**不**放行 3000、3306
-- [ ] Node 20 / Nginx / MySQL 安装完成
-- [ ] `timedatectl` 时区为 `Asia/Shanghai`
-- [ ] `.env` 已配置（`AUTH_SECRET` 用 `openssl rand -hex 32` 生成）
-- [ ] `npm ci --omit=dev && npm run migrate && npm run seed` 执行成功
-- [ ] systemd 服务 `zhiyue-api` 处于 `active (running)` 且开机自启
-- [ ] `curl http://127.0.0.1:3000/api/health` 返回 `code:200`
+- [x] Render Web Service 创建完成（Node，Free）
+- [x] 分支 `main`，根目录 `server`
+- [x] 构建命令 `npm install`，启动命令 `npm start`
+- [x] 健康检查路径 `/api/health`
+- [x] 自动部署（On Commit）
+- [x] 最新部署提交 `0dbd7ba`，状态 `Deployed`
+- [x] `/api/health` 返回 200，`database=1`，`nodeEnv=production`
+- [x] 环境变量已配置（数据库、TLS、AUTH_SECRET、DEEPSEEK_API_KEY 等，值不入仓库）
 
-**验证命令与期望输出**：
+**验证命令与结果**：
 
 ```bash
-$ systemctl is-enabled zhiyue-api && systemctl is-active zhiyue-api
-enabled
-active
-
-$ curl -s http://127.0.0.1:3000/api/health
-{"code":200,"message":"后端和数据库连接正常","database":1,"storageDriver":"s3","nodeEnv":"production"}
+$ curl -s https://zhiyue-tazg.onrender.com/api/health
+{"code":200,"message":"后端和数据库连接正常","database":1,"storageDriver":"local","nodeEnv":"production"}
 ```
 
-**证据（截图位）**：
+**截图**：
 
-- [ ] `docs/screenshots/20-ssh-uname.png`（`uname -a` + `timedatectl`）
-- [ ] `docs/screenshots/21-npm-migrate-seed.png`（迁移与初始化输出）
-- [ ] `docs/screenshots/22-systemctl-status.png`（服务运行状态）
-- [ ] `docs/screenshots/23-health.png`（健康检查返回）
+- `docs/screenshots/render-live.png`：Render 服务 `Live` 状态与地址
+- `docs/screenshots/render-deploy.png`：部署记录（`0dbd7ba` 部署成功）
+- `docs/screenshots/cloud-health.png`：线上健康检查返回
+
+**说明**：Render Free 实例闲置会休眠，首次访问需等待约 50 秒冷启动；每次提交 `main` 会自动触发部署。
 
 ---
 
-## 4. 云数据库 MySQL
+## 4. 云数据库 MySQL（TiDB Cloud）
 
-- [ ] MySQL 8 已安装并开机自启（或使用云数据库实例）
-- [ ] `zhiyue` 库与 6 张表创建成功
-- [ ] 使用非 root 专用账号 `zhiyue`（仅 DML 权限）
-- [ ] 3306 未对公网开放（`bind-address = 127.0.0.1` 或安全组限制）
-- [ ] 数据已初始化：≥3 场地、5 时段规则、10 条历史预约
-- [ ] 备份任务已配置（`/etc/cron.d/zhiyue-backup`）
+- [x] TiDB Cloud Starter 集群创建完成（MySQL 兼容协议）
+- [x] 库名 `zhiyue`，6 张业务表创建成功
+- [x] 迁移后核对记录数：users 4、venues 5、time_slot_rules 5、reservations 10、check_ins 1、appeals 2
+- [x] 五项外键孤立记录检查均为 0
+- [x] 启用 TLS 连接（`DB_SSL=true`，CA 证书 `server/certs/isrgrootx1.pem`）
+- [ ] 云数据库自动备份策略（当前仅本地保留一份 `zhiyue_backup_20261214.sql`，不入库）
 
-**验证命令与期望输出**：
+**截图**：
 
-```bash
-$ mysql -u zhiyue -p -e "SELECT COUNT(*) AS venues FROM zhiyue.venues; SELECT COUNT(*) AS slots FROM zhiyue.time_slot_rules; SELECT COUNT(*) AS reservations FROM zhiyue.reservations;"
-venues: 5
-slots: 5
-reservations: 10
-
-$ ss -lntp | grep 3306
-LISTEN 0 151 127.0.0.1:3306        # 只监听本机，公网不可达
-```
-
-**证据（截图位）**：
-
-- [ ] `docs/screenshots/30-mysql-tables.png`（`SHOW TABLES`）
-- [ ] `docs/screenshots/31-data-counts.png`（三项计数）
-- [ ] `docs/screenshots/32-bind-address.png`（监听地址）
-- [ ] `docs/screenshots/33-backup-file.png`（`ls -lh /var/backups/zhiyue/`）
+- `docs/screenshots/tidb-active.png`：TiDB Cloud 集群状态
+- `docs/screenshots/tidb-data.png`：SQL Editor 中六张表的记录数
 
 ---
 
-## 5. 管理后台（Nginx 托管 + 同域反代 + 刷新不 404）
+## 5. 管理后台
 
-- [x] 管理后台已完成并本地验证（6 页面 + history 路由）
-- [x] SPA 兜底由后端 `app.js` 与 `deploy/nginx.conf` 双重保证
-- [x] 接口走同域 `/api`，无跨域
-- [ ] 已上云：`/var/www/zhiyue-admin` 部署完成
-- [ ] 公网访问 `http://<IP>/` 打开登录页
-- [ ] 刷新 `http://<IP>/reservations` 仍返回页面（非 404）
-- [ ] 浏览器控制台无 CORS 报错
+- [x] 管理后台页面已完成：概览、预约管理、场地管理、申诉审核、用户与信用、时段规则
+- [x] history 路由 + SPA 兜底，刷新子路由不 404
+- [x] 与后端同域（`/api`），无跨域问题
+- [x] 线上可访问并登录成功
+- [x] 线上 `GET /`、`GET /reservations` 均返回 200
 
-**本地已验证的证据**（可复现）：
-
-```text
-$ npm run test:admin
-PASS  子路由刷新返回页面 -> 200  期望=200 实际=200
-PASS  子路由返回 HTML          期望=true 实际=true
-PASS  返回的是管理后台入口      期望=true 实际=true
-PASS  静态样式可访问            期望=200 实际=200
-PASS  接口 404 仍是 JSON        期望=true 实际=true
-===== 汇总：通过 47，失败 0 =====
-```
-
-**上云后验证命令与期望输出**：
+**线上验证命令与结果（2026-12-19）**：
 
 ```bash
-$ curl -s -o /dev/null -w "%{http_code}\n" http://<IP>/
+$ curl -s -o /dev/null -w "%{http_code}\n" https://zhiyue-tazg.onrender.com/
 200
-$ curl -s -o /dev/null -w "%{http_code}\n" http://<IP>/reservations
+$ curl -s -o /dev/null -w "%{http_code}\n" https://zhiyue-tazg.onrender.com/reservations
 200
-$ curl -s http://<IP>/reservations | grep -c 'id="app"'
+$ curl -s https://zhiyue-tazg.onrender.com/reservations | grep -c 'id="app"'
 1
-$ curl -s -o /dev/null -w "%{http_code}\n" http://<IP>/style.css
-200
 ```
 
-**反代配置（需截图）**：
+登录与数据验证：
 
-- [ ] `docs/screenshots/40-nginx-site.png`（`sites-available/zhiyue.conf` 的 `location /` 与 `location /api/`）
-- [ ] `docs/screenshots/41-nginx-test.png`（`nginx -t` 输出）
-- [ ] `docs/screenshots/42-admin-login.png`（公网登录成功）
-- [ ] `docs/screenshots/43-subroute-refresh.png`（地址栏 `/reservations` 刷新后正常）
-- [ ] `docs/screenshots/44-console.png`（F12 Console 无红色报错）
+| 检查项 | 结果 |
+|---|---|
+| `POST /api/auth/login`（ADMIN001） | 200，角色 `college_admin` |
+| `GET /api/admin/overview` | 200，预约 11 条、场地 5 个、学生 2 人 |
+| `GET /api/admin/reservations?page=1&pageSize=3` | 200，返回 11 条预约 |
 
-**管理后台功能清单（可逐项点）**：
+**截图**：
 
-| 页面 | 路径 | 能做什么 |
-|---|---|---|
-| 概览 | `/` | 8 项统计卡片、今日预约列表 |
-| 预约管理 | `/reservations` | 状态筛选、关键字搜索、分页、管理员取消 |
-| 场地管理 | `/venues` | 场地列表、上下架、上传图片（走对象存储） |
-| 申诉审核 | `/appeals` | 待审列表、通过/驳回并填写意见 |
-| 用户与信用 | `/users` | 信用分、爽约次数、停权状态、解除停权 |
-| 时段规则 | `/slots` | 5 条规则展示与启停 |
+- `docs/screenshots/admin-login.png`：线上管理后台登录页
+- `docs/screenshots/admin-subroute.png`：访问 `/reservations` 刷新后仍为后台页面（非 404）
+- `docs/screenshots/admin-health.png`：健康检查
+
+**说明**：本次部署在 Render 上，管理后台由 Express 同域托管（`admin/` 静态资源 + SPA 兜底）；`deploy/nginx.conf` 提供的是自建服务器（Nginx）方案，包含 `try_files` 与 `/api` 反代，本次未使用 Nginx。
 
 ---
 
 ## 6. 对象存储
 
-- [ ] 已创建桶并获取 AK/SK
-- [ ] `.env` 设置 `STORAGE_DRIVER=s3` 及 `STORAGE_S3_*`
-- [ ] 桶已配置 CORS（允许管理后台域名 PUT/GET）
-- [ ] `npm run storage:check` 输出 `PUT 状态：200` 与 `[ok] 对象可访问`
-- [ ] 管理后台上传场地图片成功，`venues.image_url` 存的是 URL 而非二进制
-- [ ] 数据库表结构确认**没有** blob/longblob 字段
+- [ ] 创建对象存储桶并获取 AK/SK
+- [ ] 配置 `STORAGE_DRIVER=s3` 与 `STORAGE_S3_*`
+- [ ] `npm run storage:check` 通过
+- [ ] 管理后台上传场地图片并写入 `venues.image_url`
 
-**验证命令与期望输出**：
+**当前状态**：线上 `storageDriver` 为 `local`（见 `cloud-health.png`），图片保存在服务器本地目录；对象存储驱动代码已实现（`server/src/storage/index.js`，S3 兼容预签名直传），尚未接入真实桶。
 
-```bash
-$ npm run storage:check
-存储驱动：s3
-保存结果：{ "mode": "presigned", "key": "202612/xxx.png", ... }
-PUT 状态：200
-GET 状态：200
-[ok]   对象可访问
+---
 
-$ mysql -u zhiyue -p -e "SELECT id, image_url FROM zhiyue.venues WHERE image_url IS NOT NULL LIMIT 3;"
-+----+------------------------------------------------------+
-| id | image_url                                            |
-+----+------------------------------------------------------+
-|  1 | https://<桶域名>/202612/1765xxxx-abc123.png          |
-+----+------------------------------------------------------+
+## 截图清单
 
-$ mysql -u zhiyue -p -e "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='zhiyue' AND DATA_TYPE LIKE '%blob%';"
-Empty set   # 二进制没有入库
-```
-
-**证据（截图位）**：
-
-- [ ] `docs/screenshots/50-bucket-config.png`（桶与 CORS 配置）
-- [ ] `docs/screenshots/51-storage-check.png`（自检输出）
-- [ ] `docs/screenshots/52-upload-in-admin.png`（后台上传成功 + 缩略图）
-- [ ] `docs/screenshots/53-db-url.png`（库里存的是 URL）
-
-**说明**：本地 `local` 驱动已端到端验证（上传→落盘→HTTP 200 可访问→写回 `venues.image_url`），S3 驱动代码与自检脚本就绪，需你用真实桶跑一次 `npm run storage:check` 才算完成本项。
+| 文件 | 内容 |
+|---|---|
+| `github.png` | GitHub 仓库 |
+| `render-live.png` | Render 服务状态与线上地址 |
+| `render-deploy.png` | Render 部署记录（`0dbd7ba`） |
+| `cloud-health.png` | 线上 `/api/health` 返回 |
+| `tidb-active.png` | TiDB Cloud 集群状态 |
+| `tidb-data.png` | TiDB 六张表记录数 |
+| `api-config.png` | 小程序 `API_BASE` 配置为线上地址 |
+| `miniprogram-home.png` | 小程序首页在开发者工具中显示 |
+| `admin-login.png` | 线上管理后台登录页 |
+| `admin-subroute.png` | 管理后台子路由刷新 |
+| `admin-health.png` | 线上健康检查（HTTPS） |
 
 ---
 
@@ -254,6 +212,6 @@ Empty set   # 二进制没有入库
 | 申诉审核可通过/驳回 | | | |
 | 用户信用分与停权展示正确 | | | |
 | 时段规则 5 条 | | | |
-| 小程序体验版扫码（若完成第 1 段） | | | |
 | 接口健康检查 200 | | | |
 | 刷新子路由不 404 | | | |
+| 小程序体验版扫码（未发布） | | | |

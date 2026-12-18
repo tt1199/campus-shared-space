@@ -4,6 +4,16 @@
 
 学生端可以查场地、AI 自然语言下单、提交预约、查看/取消预约、扫码签到、提交申诉、查看信用分；管理员端提供预约统计、场地统计、待审申诉审核接口。**所有业务规则（时间粒度、时长、间隔、开放时间、停权、冲突）都由后端执行**，AI 只负责理解需求与推荐，不替代后端校验。
 
+## 线上环境
+
+- 管理后台：<https://zhiyue-tazg.onrender.com/>
+- 健康检查：<https://zhiyue-tazg.onrender.com/api/health>
+- 部署方式：GitHub → Render（Node Web Service）→ TiDB Cloud（MySQL 兼容）
+- 演示账号：`ADMIN001` / `Zhiyue@2026`（学院管理员），详见 `docs/go-live-checklist.md`
+- 部署过程与验证记录：`docs/deploy.md` 附录 B、`docs/go-live-checklist.md`
+
+> Render 免费实例闲置后会休眠，首次访问需等待约 50 秒冷启动。
+
 ---
 
 ## 一、功能模块
@@ -213,12 +223,12 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 ### 4. 启动小程序
 
 1. 微信开发者工具 → 导入项目 → 选择 `低保真原型/` 目录（`miniprogramRoot` 已指向 `miniprogram/`）。
-2. AppID 用你自己的测试号即可。
+2. AppID 使用测试号或个人 AppID 即可。
 3. 项目已开启 TypeScript 编译插件（`project.config.json` 的 `useCompilerPlugins: ["typescript"]`），保存 `.ts` 会自动编译。
 4. 详情 → 本地设置 → 勾选 **「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」**（否则 `http://127.0.0.1:3000` 会被拦截）。
 5. 编译运行。
 
-> 后端地址集中在小程序 `utils/config.ts` 的 `API_BASE`。模拟器用 `http://127.0.0.1:3000`；**真机调试必须改成电脑的局域网 IP**（如 `http://192.168.1.10:3000`），手机上的 `127.0.0.1` 指向手机自己。
+> 线上环境直接使用 `https://zhiyue-tazg.onrender.com`（已配置），本地开发再改回 `http://127.0.0.1:3000`。模拟器用本地地址或线上地址均可；**真机调试**需填电脑的局域网 IP（如 `http://192.168.1.10:3000`）或线上 HTTPS 地址。
 
 ---
 
@@ -234,6 +244,8 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 | `DB_USER` | 是 | `root` | 数据库账号（生产建议专用账号） |
 | `DB_PASSWORD` | 是 | `******` | 数据库密码，**不要提交到仓库** |
 | `DB_NAME` | 是 | `zhiyue` | 库名，需与 `schema.sql` 一致 |
+| `DB_SSL` | 否 | `true` | 云数据库（如 TiDB Cloud）需开启 TLS；本地 MySQL 可保持 `false` |
+| `DB_SSL_CA` | 否 | `certs/isrgrootx1.pem` | CA 证书路径，相对于 `server/`；启用 TLS 时必填 |
 | `DEEPSEEK_API_KEY` | AI 功能必填 | `sk-...` | 缺失时 AI 接口返回 500「AI服务尚未配置API密钥」 |
 | `DEEPSEEK_BASE_URL` | 否 | `https://api.deepseek.com` | 不填时代码内默认同值 |
 | `STORAGE_DRIVER` | 否 | `local` / `s3` | 本地磁盘或对象存储，默认 `local` |
@@ -287,15 +299,15 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 - 数据库设计：[`docs/database.md`](docs/database.md)（表结构、索引、字段取值、设计取舍）
 - AI 使用日志：[`docs/ai-log.md`](docs/ai-log.md)（25 条，含任务、提示词要点、采纳/驳回、发现的问题）
 - **部署文档**：[`docs/deploy.md`](docs/deploy.md)（从空服务器到可访问，含环境变量清单与常见问题）
-- **上线记录单**：[`docs/go-live-checklist.md`](docs/go-live-checklist.md)（六段逐项勾选、截图位、演示账号与待办）
+- **上线记录单**：[`docs/go-live-checklist.md`](docs/go-live-checklist.md)（六项任务状态、线上复核记录、截图清单、演示账号）
 
 ## 十、已知限制
 
 1. 未接入微信登录（`wx.login` + `openid`），学生端仍固定 `userId=1`；管理后台已用账号密码登录。
 2. 扫码签到用按钮模拟，没有真实二维码解析。
 3. `completed` 状态不会自动流转（预约结束后需人工或后续定时任务置位）。
-4. **本次未做域名与 HTTPS**：小程序体验版因合法域名校验无法扫码打开，只能开发者工具/真机调试演示；管理后台为 `http://<IP>` 访问。补做方式见 `docs/deploy.md` 附录 A。
-5. 对象存储的 `s3` 驱动未在真实桶上联调（无凭据），需按 `docs/deploy.md` 第 9 节配置后跑 `npm run storage:check` 自测；`local` 驱动已端到端验证。
+4. **小程序体验版未发布**：当前通过开发者工具或真机调试演示；体验版需在微信公众平台配置合法域名后上传。云端管理后台已通过 Render 提供的 HTTPS 地址访问（见「线上环境」）。
+5. 对象存储的 `s3` 驱动未在真实桶上联调（无凭据），当前线上 `STORAGE_DRIVER=local`；按 `docs/deploy.md` 第 9 节配置后跑 `npm run storage:check` 自测。
 6. 时段规则目前用于后台配置与展示，不参与预约创建的强制校验（硬性规则仍是 20 分钟粒度 / 3 小时上限 / 15 分钟间隔 / 开放时间）。
 
 ## 十一、自检与测试
