@@ -185,15 +185,22 @@ Page({
           // 后端业务规则拦截报错（比如冲突、时间不对等）
           wx.showModal({
             title: '预约失败',
-            content: apiRes.data?.message || '请求后端失败',
+            content: (apiRes.data && apiRes.data.message) || '请求后端失败',
             showCancel: false
           })
         }
       },
       fail: (error) => {
         wx.hideLoading()
+      
         console.error('提交预约请求失败：', error)
-        wx.showToast({ title: '无法连接服务器', icon: 'none' })
+      
+        wx.showModal({
+          title: '网络请求失败',
+          content: error.errMsg || '未知网络错误',
+          showCancel: false,
+          confirmText: '知道了'
+        })
       }
     })
   }

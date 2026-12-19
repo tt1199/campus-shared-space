@@ -10,6 +10,7 @@
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "verify:db": "node scripts/verify-db.js",
+    "export:db": "node scripts/export-db.js",
     "storage:check": "node scripts/storage-check.js"
   },
   "keywords": [],

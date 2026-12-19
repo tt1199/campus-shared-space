@@ -10,6 +10,7 @@
 - 健康检查：<https://zhiyue-tazg.onrender.com/api/health>
 - 部署方式：GitHub → Render（Node Web Service）→ TiDB Cloud（MySQL 兼容）
 - 演示账号：`ADMIN001` / `Zhiyue@2026`（学院管理员），详见 `docs/go-live-checklist.md`
+- 小程序体验版：版本 `1.0.0`，二维码有效期至 2026-12-27（`docs/screenshots/trial-version-qr.png`）
 - 部署过程与验证记录：`docs/deploy.md` 附录 B、`docs/go-live-checklist.md`
 
 > Render 免费实例闲置后会休眠，首次访问需等待约 50 秒冷启动。
@@ -306,9 +307,10 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 1. 未接入微信登录（`wx.login` + `openid`），学生端仍固定 `userId=1`；管理后台已用账号密码登录。
 2. 扫码签到用按钮模拟，没有真实二维码解析。
 3. `completed` 状态不会自动流转（预约结束后需人工或后续定时任务置位）。
-4. **小程序体验版未发布**：当前通过开发者工具或真机调试演示；体验版需在微信公众平台配置合法域名后上传。云端管理后台已通过 Render 提供的 HTTPS 地址访问（见「线上环境」）。
+4. **小程序体验版已上传（1.0.0），但手机端仍报域名白名单错误**：request 合法域名已保存为 `https://zhiyue-tazg.onrender.com`，开发者工具内云端接口可用；手机体验版访问报 `request:fail url not in domain list`，后续手机端排查已跳过，答辩使用电脑端开发者工具演示。
 5. 对象存储的 `s3` 驱动未在真实桶上联调（无凭据），当前线上 `STORAGE_DRIVER=local`；按 `docs/deploy.md` 第 9 节配置后跑 `npm run storage:check` 自测。
 6. 时段规则目前用于后台配置与展示，不参与预约创建的强制校验（硬性规则仍是 20 分钟粒度 / 3 小时上限 / 15 分钟间隔 / 开放时间）。
+7. 尚未实现操作日志/审计日志（当前只有服务端 console 日志和示例 logs 页面）；没有进行并发压力测试。
 
 ## 十一、自检与测试
 
@@ -320,6 +322,7 @@ npm test              # 60 条：学生端业务规则
 npm run test:admin    # 47 条：登录鉴权、管理接口、上传、SPA 兜底
 npm run verify:db     # 临时库从零执行 schema.sql + seed.sql
 npm run storage:check # 对象存储上传/下载自检
+npm run export:db -- ../database/zhiyue_export.sql   # 导出当前库结构 + 数据
 ```
 
 输出末尾应看到 `===== 汇总：通过 60，失败 0 =====` 与 `===== 汇总：通过 47，失败 0 =====`。测试会把 `userId=1`、`3` 的停权状态与信用分恢复为初始值。
@@ -334,3 +337,4 @@ npx tsc --noEmit -p tsconfig.json
 
 - GitHub：<https://github.com/tt1199/campus-shared-space>
 - 分支：`main`
+- 归档标签：`a5-archive`（课程项目源码归档版本）

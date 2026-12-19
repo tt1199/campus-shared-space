@@ -548,6 +548,8 @@ https://zhiyue-tazg.onrender.com
 
 开发工具中已完成 API 地址修改，首页能够正常编译和显示。
 
+体验版版本 `1.0.0` 已上传并设置为体验版，二维码有效期至 2026-12-27（截图：`docs/screenshots/trial-version-qr.png`）；request 合法域名已保存为 `https://zhiyue-tazg.onrender.com`。手机端体验版访问时仍会出现 `request:fail url not in domain list`，该问题未解决，已决定跳过后续手机端排查，答辩演示使用电脑端开发者工具。
+
 ### B.6 部署限制与待完善事项
 
 1. Render Free 服务可能休眠，首次访问可能出现冷启动延迟。

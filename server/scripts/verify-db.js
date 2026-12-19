@@ -23,12 +23,18 @@ async function main() {
   const schema = useTemp(fs.readFileSync(path.join(SQL_DIR, 'schema.sql'), 'utf8'));
   const seed = useTemp(fs.readFileSync(path.join(SQL_DIR, 'seed.sql'), 'utf8'));
 
+  const sslEnabled = String(process.env.DB_SSL || 'false').toLowerCase() === 'true';
+  const caPath = path.resolve(__dirname, '..', process.env.DB_SSL_CA || 'certs/isrgrootx1.pem');
+
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    multipleStatements: true
+    multipleStatements: true,
+    ...(sslEnabled
+      ? { ssl: { ca: fs.readFileSync(caPath, 'utf8'), rejectUnauthorized: true } }
+      : {})
   });
 
   try {

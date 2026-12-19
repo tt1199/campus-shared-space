@@ -8,10 +8,16 @@
 //      用户信用分、统计、以及"爽约自动处理 + 信用分扣减"链路。
 
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const p = require('mysql2/promise');
 const { processNoShowReservations } = require('../src/services/noShowService');
 
 const BASE = process.env.API_BASE || 'http://127.0.0.1:3000';
+
+// 云数据库（如 TiDB Cloud）要求 TLS；本地 MySQL 可保持 DB_SSL=false
+const sslEnabled = String(process.env.DB_SSL || 'false').toLowerCase() === 'true';
+const caPath = path.resolve(__dirname, '..', process.env.DB_SSL_CA || 'certs/isrgrootx1.pem');
 
 const results = [];
 let passCount = 0;
@@ -56,7 +62,10 @@ function check(name, expected, actual, extra) {
     port: Number(process.env.DB_PORT),
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+    ...(sslEnabled
+      ? { ssl: { ca: fs.readFileSync(caPath, 'utf8'), rejectUnauthorized: true } }
+      : {})
   });
 
   const created = [];
@@ -246,12 +255,11 @@ function check(name, expected, actual, extra) {
     const scoreBefore = before.json.data.creditScore;
     const noShowBefore = before.json.data.noShowCount;
 
-    const pastStart = new Date(now.getTime() - 20 * 60 * 1000);
-    const pastEnd = new Date(now.getTime() + 10 * 60 * 1000);
+    // 时间基准用数据库 NOW()，保证测试库与本机时区不同（如 TiDB）时判定也一致
     const [insPast] = await conn.query(
       `INSERT INTO reservations (reservation_no, user_id, venue_id, start_time, end_time, people, status)
-       VALUES (?, 1, 4, ?, ?, 1, 'confirmed')`,
-      ['ZYN' + Date.now(), pastStart, pastEnd]
+       VALUES (?, 1, 4, DATE_SUB(NOW(), INTERVAL 20 MINUTE), DATE_ADD(NOW(), INTERVAL 10 MINUTE), 1, 'confirmed')`,
+      ['ZYN' + Date.now()]
     );
     created.push(insPast.insertId);
 

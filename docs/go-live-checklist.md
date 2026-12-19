@@ -1,6 +1,6 @@
 # 智约 · 上线记录单（作业三）
 
-> 记录日期：2026-12-19
+> 记录日期：2026-12-19（2026-12-20 更新体验版与域名状态）
 > 线上地址：<https://zhiyue-tazg.onrender.com/>
 > 仓库：<https://github.com/tt1199/campus-shared-space>（分支 `main`）
 > 部署方式：GitHub → Render（Node Web Service）→ TiDB Cloud（MySQL 兼容）
@@ -12,7 +12,7 @@
 
 | # | 任务 | 状态 | 证据 |
 |---|---|---|---|
-| 1 | 小程序体验版上传、扫码 | 部分完成：接口已指向线上、开发者工具显示正常；体验版未发布 | `miniprogram-home.png`、`api-config.png` |
+| 1 | 小程序体验版上传、扫码 | 体验版已上传（版本 1.0.0，二维码有效期至 2026-12-27）；request 合法域名已保存；手机端请求仍报 `url not in domain list`，后续手机端排查已跳过 | `trial-version-qr.png`、`miniprogram-home.png`、`api-config.png` |
 | 2 | 域名与证书 | 使用 Render 提供的 HTTPS 域名，证书由平台托管；未备案自有域名 | `render-live.png`、`admin-health.png` |
 | 3 | 后端服务（云） | 已完成：Render Web Service，健康检查 200 | `render-live.png`、`render-deploy.png`、`cloud-health.png` |
 | 4 | 云数据库 MySQL | 已完成：TiDB Cloud Starter，6 张表，TLS 连接 | `tidb-active.png`、`tidb-data.png` |
@@ -36,15 +36,15 @@
 
 ## 初始化数据
 
-| 数据表 | 迁移时记录数 | 线上复核 |
+| 数据表 | 迁移时记录数 | 线上复核（2026-12-20） |
 |---|---:|---:|
 | users | 4 | 4 |
 | venues | 5 | 5 |
 | time_slot_rules | 5 | 5 |
-| reservations | 10 | 11 |
+| reservations | 10 | 14 |
 | check_ins | 1 | 1 |
 | appeals | 2 | 2 |
-| 合计 | 27 | 28 |
+| 合计 | 27 | 31 |
 
 - [x] 场地 ≥ 3 个（实际 5 个）
 - [x] 时段规则 5 条（08:00–21:00 分段）
@@ -60,17 +60,18 @@
 
 - [x] `miniprogram/utils/config.ts` 的 `API_BASE` 已改为 `https://zhiyue-tazg.onrender.com`
 - [x] 开发者工具中首页可正常编译与显示
-- [ ] 上传版本 `1.0.0` 成功
-- [ ] 微信公众平台设置为体验版
-- [ ] 添加非本组成员为体验成员
-- [ ] 非本组成员扫码打开并完成一次预约
+- [x] 上传版本 `1.0.0` 成功
+- [x] 微信公众平台设置为体验版（二维码有效期至 2026-12-27）
+- [x] 微信公众平台 request 合法域名保存为 `https://zhiyue-tazg.onrender.com`（socket / upload / download 域名为空）
+- [ ] 手机端体验版完成一次预约（未通过：`request:fail url not in domain list`，已决定跳过后续手机端排查）
 
 **截图**：
 
 - `docs/screenshots/api-config.png`：`config.ts` 中 `API_BASE` 改为线上地址
 - `docs/screenshots/miniprogram-home.png`：开发者工具中小程序首页显示正常
+- `docs/screenshots/trial-version-qr.png`：体验版二维码（路径 `pages/index/index`，有效期至 2026-12-27）
 
-**说明**：体验版要求 `request` 合法域名，需在微信公众平台配置 `https://zhiyue-tazg.onrender.com` 后才能上传体验版；当前尚未配置，故体验版与二维码未生成。
+**说明**：体验版已上传并设为体验版，request 合法域名已保存到微信公众平台。手机端体验版访问时仍出现 `request:fail url not in domain list`（域名 `zhiyue-tazg.onrender.com`），开发者工具中的云端预约与查询曾正常返回；按当前安排，手机端白名单问题不再继续排查，答辩使用电脑端开发者工具演示。
 
 **备选：命令行上传**
 
@@ -91,7 +92,7 @@ cli.bat upload --project "<项目目录>\低保真原型" -v 1.0.0 -d "作业三
 - [x] 证书由 Render 平台签发与托管，HTTPS 可正常访问
 - [x] 健康检查 HTTPS 返回 200
 - [ ] 备案自有域名（未申请）
-- [ ] 微信公众平台配置 request 合法域名（未配置）
+- [x] 微信公众平台配置 request 合法域名（`https://zhiyue-tazg.onrender.com`，已保存）
 
 **截图**：
 
@@ -209,6 +210,7 @@ $ curl -s https://zhiyue-tazg.onrender.com/reservations | grep -c 'id="app"'
 | `admin-login.png` | 线上管理后台登录页 |
 | `admin-subroute.png` | 管理后台子路由刷新 |
 | `admin-health.png` | 线上健康检查（HTTPS） |
+| `trial-version-qr.png` | 小程序体验版 1.0.0 二维码（有效期至 2026-12-27） |
 
 ---
 

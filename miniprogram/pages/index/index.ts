@@ -314,9 +314,9 @@ Page({
           if (res.statusCode >= 200 && res.statusCode < 300) {
             resolve(res.data)
           } else {
-            reject(new Error(
-              `接口：${path}，状态码：${res.statusCode}，原因：${(res.data as any)?.message || '接口不存在'}`
-            ))
+            reject(new Error(`接口：${path}，状态码：${res.statusCode}，原因：${typeof res.data === 'object' && res.data !== null && !ArrayBuffer.isView(res.data) && 'message' in res.data
+  ? String(res.data.message || '接口不存在')
+  : '接口不存在'}`));
           }
         },
         fail: (error) => {
