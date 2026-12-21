@@ -306,6 +306,24 @@ ORDER BY date ASC;
 
 > 两个坑：`SELECT` 与 `GROUP BY` 必须是同一表达式，否则 `only_full_group_by` 报 1055；`SUM()` 返回 DECIMAL，需 `CAST(... AS UNSIGNED)` 才能得到 JSON 数字。
 
+### 6.3 预约冲突检查（事务 + 当前读）
+
+```sql
+-- 先锁场地行做串行化
+SELECT id, status, capacity, open_time, close_time
+FROM venues WHERE id = ? FOR UPDATE;
+
+-- 判重查询也必须走当前读
+SELECT id FROM reservations
+WHERE venue_id = ?
+  AND status IN ('pending', 'confirmed', 'checked_in')
+  AND start_time < DATE_ADD(?, INTERVAL 15 MINUTE)
+  AND end_time > DATE_SUB(?, INTERVAL 15 MINUTE)
+LIMIT 1 FOR UPDATE;
+```
+
+> **TiDB 读一致性**：TiDB 悲观事务默认隔离级别对外叫 RR，但普通 `SELECT` 是事务开始时的快照读，`SELECT ... FOR UPDATE` 才是当前读。只给场地行加锁、冲突查询用普通 `SELECT` 时，50 个并发请求抢同一时段曾出现 10 条成功（等于连接池上限）。冲突查询也加 `FOR UPDATE` 后，50 并发同一时段只有 1 个 201、49 个 409，数据库只有 1 条占用记录；40 并发抢两个重叠时段同样只成功 1 条。测试脚本：`server/test/concurrency-smoke.js`。
+
 ---
 
 ## 七、当前数据状态与已知取舍

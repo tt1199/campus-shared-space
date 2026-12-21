@@ -263,13 +263,17 @@ router.post('/', async (req, res) => {
       });
     }
 
+    // 注意：TiDB 默认隔离级别下，普通 SELECT 是事务开始时的快照读。
+    // 即使前面已经用 FOR UPDATE 锁住场地行，等锁结束后再普通 SELECT，
+    // 仍可能看不到其他事务刚刚提交的预约（并发测试曾出现 50 并发插入 10 条）。
+    // 因此冲突查询必须也用 FOR UPDATE 走当前读；场地行锁负责串行化，冲突查询读取最新已提交数据。
     const [conflicts] = await connection.query(
       `SELECT id FROM reservations
        WHERE venue_id = ?
        AND status IN ('pending', 'confirmed', 'checked_in')
        AND start_time < DATE_ADD(?, INTERVAL ? MINUTE)
        AND end_time > DATE_SUB(?, INTERVAL ? MINUTE)
-       LIMIT 1`,
+       LIMIT 1 FOR UPDATE`,
       [venueId, end, GAP_MINUTES, start, GAP_MINUTES]
     );
 

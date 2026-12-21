@@ -73,6 +73,11 @@ function check(name, expected, actual, extra) {
   let idFix = null;
 
   try {
+    // 测试前恢复测试用户初始状态，避免定时爽约任务/上一次测试留下的停权影响断言
+    await conn.query(
+      'UPDATE users SET suspended_until = NULL, no_show_count = 0, credit_score = 100 WHERE id IN (1, 3)'
+    );
+
     // ---------------- 场地 ----------------
     let r = await api('GET', '/api/venues');
     check('GET /api/venues 场地列表', 200, r.status);

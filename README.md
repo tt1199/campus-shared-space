@@ -263,7 +263,7 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 
 1. **业务规则由后端执行**：前端校验只为体验，`POST /api/reservations` 会独立重算人数容量、粒度、时长、开放时间、冲突与停权，绕过前端也拦得住。
 2. **时间统一用本地时间字符串**：MySQL `DATETIME` 由 `DATE_FORMAT` 直接输出 `YYYY-MM-DD HH:mm:ss`，避免 mysql2 把 Date 序列化成 UTC 的 `...Z`（否则小程序显示会差 8 小时，详见 `docs/ai-log.md` 第 1、5 条）。
-3. **写操作使用事务 + `FOR UPDATE`**：创建、取消、签到、申诉审核都在事务内加行锁，避免并发下的状态错乱。
+3. **写操作使用事务 + `FOR UPDATE`**：创建、取消、签到、申诉审核都在事务内加行锁，避免并发下的状态错乱。预约冲突查询同样使用 `FOR UPDATE`（TiDB 下普通 `SELECT` 是快照读，判重必须走当前读）。
 4. **冲突检测用区间重叠 + 缓冲**：`start_time < 新结束+15min AND end_time > 新开始-15min`，而不是对 `(venue_id, start_time)` 建唯一索引——后者挡不住跨时段的区间重叠。
 5. **状态机单一来源**：`reservations.status` 的合法取值由 `ENUM` 约束，页面只做文案映射。
 6. **鉴权不引第三方库**：密码用 Node 内置 `crypto.scrypt` 加盐慢哈希，令牌用 HMAC-SHA256 自包含签名（`utils/auth.js`），部署时无需额外系统依赖。
@@ -298,7 +298,7 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 
 - 接口文档：[`docs/api.md`](docs/api.md)（预约、查询、签到、取消、统计、用户信用、申诉、AI，含参数、真实响应示例、错误码表）
 - 数据库设计：[`docs/database.md`](docs/database.md)（表结构、索引、字段取值、设计取舍）
-- AI 使用日志：[`docs/ai-log.md`](docs/ai-log.md)（25 条，含任务、提示词要点、采纳/驳回、发现的问题）
+- AI 使用日志：[`docs/ai-log.md`](docs/ai-log.md)（26 条，含任务、提示词要点、采纳/驳回、发现的问题）
 - **部署文档**：[`docs/deploy.md`](docs/deploy.md)（从空服务器到可访问，含环境变量清单与常见问题）
 - **上线记录单**：[`docs/go-live-checklist.md`](docs/go-live-checklist.md)（六项任务状态、线上复核记录、截图清单、演示账号）
 
@@ -310,7 +310,7 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 4. **小程序体验版已上传（1.0.0），但手机端仍报域名白名单错误**：request 合法域名已保存为 `https://zhiyue-tazg.onrender.com`，开发者工具内云端接口可用；手机体验版访问报 `request:fail url not in domain list`，后续手机端排查已跳过，答辩使用电脑端开发者工具演示。
 5. 对象存储的 `s3` 驱动未在真实桶上联调（无凭据），当前线上 `STORAGE_DRIVER=local`；按 `docs/deploy.md` 第 9 节配置后跑 `npm run storage:check` 自测。
 6. 时段规则目前用于后台配置与展示，不参与预约创建的强制校验（硬性规则仍是 20 分钟粒度 / 3 小时上限 / 15 分钟间隔 / 开放时间）。
-7. 尚未实现操作日志/审计日志（当前只有服务端 console 日志和示例 logs 页面）；没有进行并发压力测试。
+7. 尚未实现操作日志/审计日志（当前只有服务端 console 日志和示例 logs 页面）；并发专项测试覆盖 50 路同抢与 40 路重叠，规模有限，更高并发下的排队与响应时间未评估。
 
 ## 十一、自检与测试
 
@@ -326,6 +326,20 @@ npm run export:db -- ../database/zhiyue_export.sql   # 导出当前库结构 + �
 ```
 
 输出末尾应看到 `===== 汇总：通过 60，失败 0 =====` 与 `===== 汇总：通过 47，失败 0 =====`。测试会把 `userId=1`、`3` 的停权状态与信用分恢复为初始值。
+
+并发专项测试需要先以**测试库**启动后端，再在另一个终端运行（库名必须包含 `test` 或 `tmp`，脚本不会在正式库上执行）：
+
+```bash
+# 终端 A（测试库）
+cd server
+DB_NAME=zhiyue_test_tmp npm start
+
+# 终端 B（仓库根目录，或另一个终端）
+cd server
+DB_NAME=zhiyue_test_tmp API_BASE=http://127.0.0.1:3000 npm run test:concurrency
+```
+
+Windows PowerShell 用 `$env:DB_NAME='zhiyue_test_tmp'; $env:API_BASE='http://127.0.0.1:3000'; npm run test:concurrency`。脚本模拟 50 路并发抢同一时段，以及 40 路并发抢两个重叠时段，断言每次只有 1 个预约成功、数据库只留 1 条占用记录。
 
 前端类型检查（可选，需临时安装 typescript）：
 
