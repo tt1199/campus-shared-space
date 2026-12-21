@@ -278,7 +278,7 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 |---|---|---|
 | `无法连接服务器` / 全部接口失败 | 后端没启动，或端口被占 | `netstat -ano \| findstr :3000` 查占用；换 `PORT` 或结束旧进程 |
 | `/api/health` 返回 500「数据库连接失败」 | MySQL 未启动 / `.env` 密码错 / 库不存在 | 先 `mysql -u root -p` 手动连一次，确认 `zhiyue` 存在 |
-| 小程序报 `request:fail url not in domain list` | 未关域名校验或地址写成 `localhost` | 勾选「不校验合法域名」，`API_BASE` 用 `http://127.0.0.1:3000` |
+| 小程序报 `request:fail url not in domain list` | 开发者工具未关域名校验；或真机体验版未打开调试 / request 合法域名未生效 | 开发者工具勾选「不校验合法域名」；手机体验版在右上角【…】→【打开调试】，临时跳过域名校验；正式发布仍需配置已备案的 HTTPS 合法域名 |
 | AI 接口 502 | 密钥无效、额度不足或网络不通 | 看后端控制台 `AI接口调用失败：` 后面打印的真实错误 |
 | AI 接口 500「AI服务尚未配置API密钥」 | `.env` 缺 `DEEPSEEK_API_KEY` | 补上并重启后端 |
 | 页面时间比实际少 8 小时 / 带 `T`、`Z` | 接口返回了 Date 序列化的 UTC 字符串 | 确认后端查询用了 `DATE_FORMAT(...)`，且返回 `"YYYY-MM-DD HH:mm:ss"` |
@@ -307,7 +307,7 @@ http://127.0.0.1:3000/reservations → 子路由直接访问/刷新都不会 404
 1. 未接入微信登录（`wx.login` + `openid`），学生端仍固定 `userId=1`；管理后台已用账号密码登录。
 2. 扫码签到用按钮模拟，没有真实二维码解析。
 3. `completed` 状态不会自动流转（预约结束后需人工或后续定时任务置位）。
-4. **小程序体验版已上传（1.0.0），但手机端仍报域名白名单错误**：request 合法域名已保存为 `https://zhiyue-tazg.onrender.com`，开发者工具内云端接口可用；手机体验版访问报 `request:fail url not in domain list`，后续手机端排查已跳过，答辩使用电脑端开发者工具演示。
+4. **手机端体验版在严格模式下仍报域名白名单错误**：request 合法域名已保存为 `https://zhiyue-tazg.onrender.com`，开发者工具内云端接口可用；手机端正常模式访问报 `request:fail url not in domain list`。答辩演示采用“电脑端开发者工具 + 手机体验版打开调试”的方式：手机扫码进入体验版后，点右上角【…】→【打开调试】，即可临时跳过域名校验；正式发布仍需配置已备案的 HTTPS 合法域名。
 5. 对象存储的 `s3` 驱动未在真实桶上联调（无凭据），当前线上 `STORAGE_DRIVER=local`；按 `docs/deploy.md` 第 9 节配置后跑 `npm run storage:check` 自测。
 6. 时段规则目前用于后台配置与展示，不参与预约创建的强制校验（硬性规则仍是 20 分钟粒度 / 3 小时上限 / 15 分钟间隔 / 开放时间）。
 7. 尚未实现操作日志/审计日志（当前只有服务端 console 日志和示例 logs 页面）；并发专项测试覆盖 50 路同抢与 40 路重叠，规模有限，更高并发下的排队与响应时间未评估。
@@ -340,6 +340,15 @@ DB_NAME=zhiyue_test_tmp API_BASE=http://127.0.0.1:3000 npm run test:concurrency
 ```
 
 Windows PowerShell 用 `$env:DB_NAME='zhiyue_test_tmp'; $env:API_BASE='http://127.0.0.1:3000'; npm run test:concurrency`。脚本模拟 50 路并发抢同一时段，以及 40 路并发抢两个重叠时段，断言每次只有 1 个预约成功、数据库只留 1 条占用记录。
+
+规则边界专项测试（7 天内第 2 次爽约停权、申诉通过回补 5 分并解除停权），同样要求测试库：
+
+```bash
+cd server
+DB_NAME=zhiyue_test_tmp API_BASE=http://127.0.0.1:3000 npm run test:boundaries
+```
+
+输出末尾应看到 `===== 规则边界专项汇总：通过 10，失败 0 =====`。
 
 前端类型检查（可选，需临时安装 typescript）：
 

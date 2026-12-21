@@ -12,7 +12,7 @@
 
 | # | 任务 | 状态 | 证据 |
 |---|---|---|---|
-| 1 | 小程序体验版上传、扫码 | 体验版已上传（版本 1.0.0，二维码有效期至 2026-12-27）；request 合法域名已保存；手机端请求仍报 `url not in domain list`，后续手机端排查已跳过 | `trial-version-qr.png`、`miniprogram-home.png`、`api-config.png` |
+| 1 | 小程序体验版上传、扫码 | 体验版已上传（版本 1.0.0，二维码有效期至 2026-12-27）；request 合法域名已保存；手机端正常模式仍报 `url not in domain list`，答辩时在体验版右上角【…】→【打开调试】后演示 | `trial-version-qr.png`、`miniprogram-home.png`、`api-config.png` |
 | 2 | 域名与证书 | 使用 Render 提供的 HTTPS 域名，证书由平台托管；未备案自有域名 | `render-live.png`、`admin-health.png` |
 | 3 | 后端服务（云） | 已完成：Render Web Service，健康检查 200 | `render-live.png`、`render-deploy.png`、`cloud-health.png` |
 | 4 | 云数据库 MySQL | 已完成：TiDB Cloud Starter，6 张表，TLS 连接 | `tidb-active.png`、`tidb-data.png` |
@@ -63,7 +63,7 @@
 - [x] 上传版本 `1.0.0` 成功
 - [x] 微信公众平台设置为体验版（二维码有效期至 2026-12-27）
 - [x] 微信公众平台 request 合法域名保存为 `https://zhiyue-tazg.onrender.com`（socket / upload / download 域名为空）
-- [ ] 手机端体验版完成一次预约（未通过：`request:fail url not in domain list`，已决定跳过后续手机端排查）
+- [ ] 手机端体验版完成一次预约（严格模式尚未通过：`request:fail url not in domain list`；答辩演示使用体验版【…】→【打开调试】临时绕过，正式环境仍需配置已备案合法域名）
 
 **截图**：
 
@@ -71,7 +71,7 @@
 - `docs/screenshots/miniprogram-home.png`：开发者工具中小程序首页显示正常
 - `docs/screenshots/trial-version-qr.png`：体验版二维码（路径 `pages/index/index`，有效期至 2026-12-27）
 
-**说明**：体验版已上传并设为体验版，request 合法域名已保存到微信公众平台。手机端体验版访问时仍出现 `request:fail url not in domain list`（域名 `zhiyue-tazg.onrender.com`），开发者工具中的云端预约与查询曾正常返回；按当前安排，手机端白名单问题不再继续排查，答辩使用电脑端开发者工具演示。
+**说明**：体验版已上传并设为体验版，request 合法域名已保存到微信公众平台。手机端体验版正常模式访问时仍出现 `request:fail url not in domain list`（域名 `zhiyue-tazg.onrender.com`），开发者工具中的云端预约与查询曾正常返回。按新的答辩要求，手机演示时在体验版右上角【…】→【打开调试】临时跳过域名校验；正式发布仍需配置已备案的 HTTPS 合法域名。
 
 **备选：命令行上传**
 
@@ -199,6 +199,7 @@ $ curl -s https://zhiyue-tazg.onrender.com/reservations | grep -c 'id="app"'
 
 - 在 TiDB Cloud 临时测试库中重跑 `npm test`（60 条）与 `npm run test:admin`（47 条），共 107 条断言全部通过。
 - 新增并发专项测试 `npm run test:concurrency`：50 路并发抢同一时段 → 1 个 201、49 个 409，数据库占用 1 行；40 路并发抢两个重叠时段（14:00-14:40 / 14:20-15:00）→ 1 个 201、39 个 409，数据库占用 1 行。原始输出见交付包 `补充测试/并发专项测试-正式.txt`。
+- 新增规则边界专项 `npm run test:boundaries`：两次爽约 → 停权；停权用户预约 403；爽约申诉通过 → 信用分从 90 回到 95、爽约次数减 1、解除停权；10 条断言全部通过。原始输出见交付包 `补充测试/规则边界专项-正式.txt`。
 - 修复了一个并发问题：冲突查询原来只做普通 `SELECT`，在 TiDB 默认 RR 下会读到事务快照，导致 50 路并发出现 10 条成功；冲突查询追加 `FOR UPDATE` 后只成功 1 条。
 
 ---
